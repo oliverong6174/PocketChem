@@ -10,6 +10,8 @@
 .properties-workspace .drawer-placeholder-compact { height: clamp(440px, calc(100dvh - 310px), 760px); max-height: none; }
 .pr-editor-header { display: flex; gap: 16px; align-items: baseline; justify-content: space-between; }
 .pr-editor-header span { font-size: .78rem; color: var(--text-muted); }
+.history-controls { display: flex; gap: 6px; margin-left: auto; align-self: center; }
+.history-controls button { padding: 4px 12px; min-height: 32px; width: auto; font-size: .8rem; }
 .properties-workspace .pr-instructions { margin: 0 0 14px; font-size: .85rem; }
 .properties-workspace .button-row { gap: 8px; margin-top: 12px; }
 .properties-workspace .button-row button { padding: 9px 12px; }

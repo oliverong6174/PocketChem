@@ -16,7 +16,10 @@
     type KeyboardEvent as ReactKeyboardEvent,
   } from "react";
 import { readKetcherStructureSnapshot } from "./utils/ketcherSnapshot";
-  import MoleculeDrawer, { type KetcherApi } from "./components/MoleculeDrawer";
+  import MoleculeDrawer, { type DrawerSelection, type KetcherApi, type MoleculeDrawerHandle } from "./components/MoleculeDrawer";
+  import HistoryControls from "./components/ui/HistoryControls";
+  import { OperationHistory } from "./utils/history/operationHistory";
+  import { captureMolecule, restoreMolecule, sameStructure, snapshotOfKet, type MoleculeSnapshot } from "./utils/history/moleculeSnapshot";
 import { AcidBasePanel } from "./components/properties/AcidBasePanel";
 import { AromaticityPanel } from "./components/properties/AromaticityPanel";
 import { useAromaticity } from "./components/properties/useAromaticity";
@@ -227,7 +230,19 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
   ];
 
 
+  // What a Properties history entry keeps besides the drawing. Results are recalculated after a restore.
+  type PropertiesHistoryMeta = { resolution: MoleculeNameResolution | null; selection: DrawerSelection | null; analyzed: boolean };
+  type PropertiesSnapshot = MoleculeSnapshot<PropertiesHistoryMeta>;
+  const NO_HISTORY_META: PropertiesHistoryMeta = { resolution: null, selection: null, analyzed: false };
+  const EMPTY_PROPERTIES: PropertiesSnapshot = { ket: null, key: null, groups: "", meta: NO_HISTORY_META };
+
   function App() {
+    const [propertiesHistory] = useState(() => new OperationHistory<PropertiesSnapshot>({
+      same: (a, b) => sameStructure(a, b) && a.meta.resolution?.sourceId === b.meta.resolution?.sourceId,
+      sameContent: sameStructure,
+    }));
+    const drawerHandleRef = useRef<MoleculeDrawerHandle | null>(null);
+    const registerDrawerHandle = useCallback((handle: MoleculeDrawerHandle | null) => { drawerHandleRef.current = handle; }, []);
     //useState calls
     const analyzeInFlightRef = useRef(false);
     const latestAnalyzeRunRef = useRef(0);
@@ -309,6 +324,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
     const requestPersistRef = useRef<() => void>(() => undefined);
     const restoreMainEditorRef = useRef<() => void>(() => undefined);
     const scheduleSnapshotRef = useRef<() => void>(() => undefined);
+    const captureRef = useRef<() => Promise<PropertiesSnapshot | null>>(async () => null);
     const latestRef = useRef({
       smiles, molfile, functionalGroups, acidityResults, basicityResults, resonanceResults, chiralityResults,
       moleculeAnnotation, moleculeIdentity, reactionPathways, analysisPanel, selectedConcept,
@@ -368,9 +384,11 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
           api.getKet(),
           new Promise<never>((_resolve, reject) => setTimeout(() => reject(new Error("Timed out reading the editor.")), 8000)),
         ]);
-        const key = await ketIdentityKey(ket);
+        const seen = await snapshotOfKet(ket, NO_HISTORY_META);
+        const { key } = seen;
         if (!persistence.isCurrent(token) || analyzeInFlightRef.current || propsRestoringRef.current) return;
         propsSnapshotRef.current = { ket: ketHasStructureText(ket) ? ket : null, key };
+        propertiesHistory.noteExternalState(seen);
         const analyzedIdentity = latestRef.current.moleculeIdentity;
         if (analyzedIdentity && analyzedIdentity.structureKey !== key && latestRef.current.resultMeta?.structureKey !== key) {
           importedNameResolutionRef.current = null;
@@ -492,7 +510,46 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
       if (inputs.ket) restoreMainEditorRef.current();
     }
 
+    async function captureProperties(): Promise<PropertiesSnapshot | null> {
+      const api = mainEditorApiRef.current;
+      if (!api) return null;
+      const snapshot = await captureMolecule(api, NO_HISTORY_META);
+      const meta = latestRef.current.resultMeta;
+      return {
+        ...snapshot,
+        meta: {
+          resolution: importedNameResolutionRef.current,
+          selection: drawerHandleRef.current?.selection() ?? null,
+          analyzed: Boolean(meta && !meta.stale && meta.structureKey === snapshot.key),
+        },
+      };
+    }
+
+    const recordProperties = useCallback(
+      (label: string, perform: () => Promise<boolean | void>, after?: PropertiesSnapshot) =>
+        propertiesHistory.run(label, () => captureRef.current(), perform, after),
+      [propertiesHistory],
+    );
+
+    async function restoreProperties(target: PropertiesSnapshot): Promise<boolean> {
+      const api = mainEditorApiRef.current;
+      const drawer = drawerHandleRef.current;
+      if (!api || !drawer) return false;
+      snapshotTask.cancel();
+      propsRestoreBusyRef.current += 1;
+      propsRestoringRef.current = true;
+      try {
+        return await drawer.replace(() => restoreMolecule(api, target), target.meta.selection);
+      } finally {
+        propsRestoreBusyRef.current -= 1;
+        window.setTimeout(() => {
+          if (propsRestoreBusyRef.current === 0) propsRestoringRef.current = false;
+        }, 500);
+      }
+    }
+
     useEffect(() => {
+      captureRef.current = captureProperties;
       requestPersistRef.current = requestPersist;
       snapshotTask.setTask(takePropertiesSnapshot);
       restoreMainEditorRef.current = () => void restoreMainEditor();
@@ -860,7 +917,11 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
       canSaveCurrent: () => Boolean(latestRef.current.resultMeta),
       saveCurrent: (analysisName) => saveCurrentAnalysis(analysisName, false),
       defaultName: defaultAnalysisName,
-      apply: applySavedAnalysis,
+      apply: async (opened) => {
+        let applied = false;
+        await recordProperties("opened analysis", async () => (applied = await applySavedAnalysis(opened)));
+        return applied;
+      },
       notify: (item) => setRecoveryNotices((notices) => [...notices, item]),
     });
 
@@ -1020,6 +1081,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
           analyzedKet = null;
         }
         const analyzedKey = await ketIdentityKey(analyzedKet);
+        if (latestAnalyzeRunRef.current !== runId) return;
 
         if (!safeSmiles) {
           setSmiles("No molecule detected");
@@ -1868,11 +1930,8 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
     return null;
   };
 
-  const clearAnalysis = () => {
-    // Clearing also discards the saved workspace and invalidates any restoration still in flight.
-    void persistence.discard();
-    propsSnapshotRef.current = { ket: null, key: null };
-    snapshotTask.cancel();
+  /** Drops everything derived from the current molecule, and any analysis still in flight. */
+  const resetResults = () => {
     setResultMeta(null);
     setInputsOnlyRestored(false);
     setRecoveryNotices([]);
@@ -1890,8 +1949,6 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
     setResonanceResults([]);
     setChiralityResults([]);
     setReactionPathways([]);
-    setActivePage("analysis");
-    setAnalysisPanel("overview");
     setMoleculeAnnotation(null);
     setSelectedAtomIndex(null);
     setSelectedBondIndex(null);
@@ -1899,12 +1956,47 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
     setHighlightedMoleculeSvg(null);
     setMolfile(null);
     setMoleculeIdentity(null);
+  };
+
+  const resetProperties = () => {
+    // Clearing also discards the saved workspace and invalidates any restoration still in flight.
+    void persistence.discard();
+    propsSnapshotRef.current = { ket: null, key: null };
+    snapshotTask.cancel();
+    resetResults();
+    setActivePage("analysis");
+    setAnalysisPanel("overview");
 
     // Ketcher's setMolecule("") is an import operation rather than a true clear.
     // Remounting gives the main drawer a fresh editor canvas and also clears any
     // active selection/rotate/tool state without disturbing the rest of the page.
+    mainEditorApiRef.current = null;
     setIsMainEditorReady(false);
     setMainEditorResetVersion((version) => version + 1);
+  };
+
+  const clearAnalysis = () => {
+    void recordProperties("clear", async () => resetProperties(), EMPTY_PROPERTIES);
+  };
+
+  const stepHistory = async (direction: "undo" | "redo") => {
+    if (analyzeInFlightRef.current || openingRef.current || propsRestoreBusyRef.current > 0) return;
+    const available = propertiesHistory.getState();
+    const label = direction === "undo" ? available.undoLabel : available.redoLabel;
+    if (!label) return;
+    const state = await propertiesHistory[direction](() => captureRef.current(), restoreProperties);
+    if (!state) {
+      const redoDropped = direction === "redo" && !propertiesHistory.getState().redoLabel;
+      setRecoveryNotices([{ tone: "warn", text: redoDropped ? "The drawing changed after Undo, so there is nothing to redo." : `The ${label} could not be ${direction === "undo" ? "undone" : "redone"}. The drawing is unchanged.` }]);
+      return;
+    }
+    resetResults();
+    importedNameResolutionRef.current = state.meta.resolution;
+    propsSnapshotRef.current = { ket: state.ket, key: state.key };
+    setStatus(`${direction === "undo" ? "Undid" : "Redid"} ${label}`);
+    if (state.meta.analyzed) await analyzeMolecule();
+    else if (!state.ket) void persistence.discard();
+    else requestPersistRef.current();
   };
 
   // What was recovered, what is only a saved snapshot, and what could not be saved.
@@ -1957,8 +2049,11 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
 
   async function loadPropertiesVariant(resolution: MoleculeNameResolution) {
     if (!window.ketcher || isAnalyzing) return;
-    await window.ketcher.setMolecule(resolution.smiles);
-    importedNameResolutionRef.current = resolution;
+    const editor = window.ketcher;
+    await recordProperties("form change", async () => {
+      await editor.setMolecule(resolution.smiles);
+      importedNameResolutionRef.current = resolution;
+    });
     await analyzeMolecule();
   }
 
@@ -1967,12 +2062,14 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
     if (!editor || isAnalyzing) throw new Error("Wait for the editor and analysis to finish.");
     const snapshot = await readKetcherStructureSnapshot(editor);
     if (await molecularStructureKey(snapshot?.smiles ?? "") !== expectedKey) throw new Error("The editor changed after the preview. Analyze it and generate a fresh comparison before replacing the drawing.");
-    await editor.setMolecule(structure);
-    importedNameResolutionRef.current = resolution;
+    await recordProperties("counterpart change", async () => {
+      await editor.setMolecule(structure);
+      importedNameResolutionRef.current = resolution;
+    });
     await analyzeMolecule();
   }
 
-  const incomingMolecule = useIncomingMolecule({ destination: "analysis", api: window.ketcher ?? null, ready: recovery !== null && activePage === "analysis" && isMainEditorReady && Boolean(window.ketcher), hasWork: Boolean(resultMeta), expectRestore: recovery?.kind === "restored" });
+  const incomingMolecule = useIncomingMolecule({ destination: "analysis", api: window.ketcher ?? null, ready: recovery !== null && activePage === "analysis" && isMainEditorReady && Boolean(window.ketcher), hasWork: Boolean(resultMeta), expectRestore: recovery?.kind === "restored", runOperation: (perform) => recordProperties("transfer", perform) });
 
   {/*RETURN STATEMENT*/}
 
@@ -2310,7 +2407,11 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
           role="tabpanel"
         >
           <div className="card molecule-card molecule-card-compact">
-            <header className="pr-editor-header"><h2>Properties</h2>{isMainEditorReady ? null : <span>Loading editor…</span>}</header>
+            <header className="pr-editor-header">
+              <h2>Properties</h2>
+              {isMainEditorReady ? null : <span>Loading editor…</span>}
+              <HistoryControls history={propertiesHistory} disabled={!isMainEditorReady || isAnalyzing || isOpening} onUndo={() => void stepHistory("undo")} onRedo={() => void stepHistory("redo")} />
+            </header>
             {incomingMolecule}
 
             <div className="drawer-placeholder drawer-placeholder-compact">
@@ -2321,6 +2422,8 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
                 onStructureLoaded={schedulePropertiesSnapshot}
                 onNameStructureApplied={handleMainNameApplied}
                 onNameSubmitProcess={analyzeMolecule}
+                runOperation={recordProperties}
+                registerHandle={registerDrawerHandle}
               />
             </div>
 
