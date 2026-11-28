@@ -1,4 +1,5 @@
 import { getRDKit } from "./rdkit";
+import { v2000Molblock } from "./v2000Molblock";
 
 const DEUTERIUM_DRAW_OPTION = { atomLabelDeuteriumTritium: true };
 
@@ -448,7 +449,7 @@ export async function getMoleculeAnnotation(
   }
 
   try {
-    const parsedMol = parseMolBlock(mol.get_molblock());
+    const parsedMol = parseMolBlock(v2000Molblock(RDKit, mol));
 
   const atoms: AtomAnnotation[] = parsedMol.atoms.map((atom) => {
   const hybridization = inferHybridization(parsedMol, atom);

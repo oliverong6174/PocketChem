@@ -1,4 +1,5 @@
 import { getRDKit } from "./rdkit";
+import { v2000Molblock } from "./v2000Molblock";
 
 export type ResonanceType =
   | "carboxylate"
@@ -520,7 +521,7 @@ export async function analyzeResonance(
   try {
     const results: ResonanceResult[] = [];
     const seen = new Set<string>();
-    const molblock = mol.get_molblock();
+    const molblock = v2000Molblock(RDKit, mol);
     const parsedMol = parseMolBlock(molblock);
     const radicalAtomIndices = getRadicalAtomIndicesFromMolBlock(molblock);
 

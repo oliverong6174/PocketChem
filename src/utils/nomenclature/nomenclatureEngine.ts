@@ -47,6 +47,7 @@ import { buildLimitations } from "./limitations";
 
 import { detectAromaticMotifs } from "./motifs";
 import { analyzeStereoNomenclature, applyStereoPrefix } from "./stereoNomenclature";
+import { v2000Molblock } from "../v2000Molblock";
 
 function isMolBlockInput(input: string) {
   return (
@@ -91,7 +92,7 @@ export async function analyzeNomenclatureAndProperties(
   }
 
   try {
-    const parsedMol = parseMolBlock(mol.get_molblock());
+    const parsedMol = parseMolBlock(v2000Molblock(RDKit, mol));
 
     const molWithHelpers = mol as {
       get_descriptors?: () => unknown;

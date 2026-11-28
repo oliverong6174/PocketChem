@@ -111,7 +111,7 @@ export function PropertiesSummary({ identity, smiles, groups, stereocenters, inf
         )}
         {sections.stereocenters.length === 0 ? <p className="pr-none">No stereocenter found.</p> : (
           <p className="pr-line">
-            {assigned.length > 0 ? <>Stereocenters: {assigned.map((center) => center.atom ? `atom ${center.atom}: ${center.configuration}` : center.configuration).join(", ")}. </> : null}
+            {assigned.length > 0 ? <>Stereocenters: {assigned.map((center) => (center.atom ? `atom ${center.atom}: ${center.configuration}` : center.configuration) + (center.stereoGroup ? ` as drawn (${center.stereoGroup})` : "")).join(", ")}. </> : null}
             {unspecified.length > 0 ? <>{unspecified.length === 1 ? "1 potential stereocenter" : `${unspecified.length} potential stereocenters`} with unspecified configuration.</> : null}
           </p>
         )}

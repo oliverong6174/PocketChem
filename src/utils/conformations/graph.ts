@@ -10,6 +10,7 @@
  * Nothing here invents stereochemistry: a centre without a chiral tag in the input has
  * `chirality[index] === undefined`.
  */
+import { v2000Molblock } from "../v2000Molblock";
 
 /** The slice of the RDKit JS API this module uses (kept structural so tests can pass the real module). */
 export type RdMolLike = {
@@ -201,7 +202,7 @@ export function buildConformationGraph(rdkit: RdKitLike, input: string): GraphRe
 
     let coordsSource: "input" | "generated" = plain.has_coords() ? "input" : "generated";
     if (!plain.has_coords() && plain.set_new_coords) plain.set_new_coords();
-    let coords2D = parseCoords(plain.get_molblock(), n);
+    let coords2D = parseCoords(v2000Molblock(rdkit, plain), n);
     if (!coords2D) {
       coordsSource = "generated";
       coords2D = Array.from({ length: n }, (_, i) => ({ x: i, y: 0 }));
