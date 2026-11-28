@@ -9,6 +9,7 @@
  *   it once when it opens. A payload that is never taken is dropped; nothing is persisted here.
  */
 import { getRDKit } from "./rdkit";
+import { cxStereoGroups } from "./v2000Molblock";
 
 export type MoleculeSource = { smiles?: string | null; molfile?: string | null; ket?: string | null; label?: string | null };
 export type MoleculeExport = { molfile: string; smiles: string; label: string | null };
@@ -44,7 +45,7 @@ export async function exportMolecule(source: MoleculeSource): Promise<MoleculeEx
   try {
     if (typeof mol.is_valid === "function" && !mol.is_valid()) return null;
     // Plain SMILES cannot say "racemic" or "relative": keep those groups, or a mixture would be copied as one enantiomer.
-    const groups = stereoGroups(mol);
+    const groups = cxStereoGroups(mol);
     const smiles: string = groups ? `${mol.get_smiles()} |${groups}|` : mol.get_smiles();
     let molfile: string;
     if (text === source.molfile) molfile = source.molfile as string;
@@ -60,13 +61,6 @@ export async function exportMolecule(source: MoleculeSource): Promise<MoleculeEx
   } finally {
     mol.delete();
   }
-}
-
-/** The CXSMILES stereo groups of a molecule when any is racemic (&) or relative (o); "" when all stereo is absolute. */
-function stereoGroups(mol: { get_cxsmiles?: () => string }): string {
-  const extension = mol.get_cxsmiles?.().split(" |")[1] ?? "";
-  const found = `|${extension}`.match(/(?<=[|,])(?:a|[o&]\d+):\d+(?:,\d+)*/g) ?? [];
-  return found.some((group) => group[0] !== "a") ? found.join(",") : "";
 }
 
 /** Sets the counts-line chiral flag (V2000 columns 13 to 15, or the fifth V3000 COUNTS value) to 1. */

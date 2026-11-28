@@ -16,7 +16,7 @@ import type { BasicityResult } from "../ranking/acidBase/analyzeBasicity";
 import type { ReactionPathway } from "../reactionUtils";
 
 /** Bump when the shape or meaning of saved Properties results changes. */
-export const PROPERTIES_ENGINE_VERSION = 3;
+export const PROPERTIES_ENGINE_VERSION = 4;
 
 export type PropertiesAnalysisPanel = "overview" | "acidBase" | "aromaticity" | "concepts" | "properties";
 

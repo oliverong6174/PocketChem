@@ -76,6 +76,8 @@ export type NomenclatureResult = {
   motifs?: string[];
   stereodescriptors?: NomenclatureStereoDescriptor[];
   stereoPrefix?: string | null;
+  /** Present only for racemic, relative or mixed enhanced stereo groups. */
+  stereoStatus?: import("./stereoStatus").StereoStatus;
 };
 
 export type MoleculeIdentityResult = {

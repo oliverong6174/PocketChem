@@ -23,15 +23,41 @@ export function v2000Molblock(rdkit: MolReader, mol: MolWithBlock): string {
   }
 }
 
+/**
+ * [first atom (1-based), second atom, order, stereo code] of a V2000 bond line. The fields are 3 columns
+ * wide with no separator guaranteed: above 99 atoms "100101" is two atom numbers, so never split on spaces.
+ */
+export function v2000BondFields(line: string): [number, number, number, number] {
+  const [a, b, order, stereo] = [0, 3, 6, 9].map((at) => Number.parseInt(line.slice(at, at + 3), 10));
+  return [a, b, order, stereo || 0];
+}
+
 export type StereoGroupKind = "racemic" | "relative";
+
+export type EnhancedStereoGroup = { kind: "absolute" | StereoGroupKind; atoms: number[] };
+
+/** The enhanced stereo groups of a V3000 block, with 0-based atom indices. */
+export function enhancedStereoGroups(block: string): EnhancedStereoGroup[] {
+  // A long V3000 line ends in "-" and continues on the next "M  V30 " line.
+  const joined = block.replace(/-\r?\nM {2}V30 /g, "");
+  return [...joined.matchAll(/MDLV30\/STE(ABS|RAC|REL)\d* ATOMS=\(\d+([ \d]+)\)/g)].map(([, type, members]) => ({
+    kind: type === "ABS" ? "absolute" : type === "RAC" ? "racemic" : "relative",
+    atoms: members.trim().split(/\s+/).map((atom) => Number(atom) - 1),
+  }));
+}
 
 /** Atom index (0-based) to the kind of non-absolute stereo group it belongs to. */
 export function stereoGroupKinds(block: string): Map<number, StereoGroupKind> {
   const kinds = new Map<number, StereoGroupKind>();
-  // A long V3000 line ends in "-" and continues on the next "M  V30 " line.
-  const joined = block.replace(/-\r?\nM {2}V30 /g, "");
-  for (const [, type, members] of joined.matchAll(/MDLV30\/STE(RAC|REL)\d+ ATOMS=\(\d+([ \d]+)\)/g)) {
-    for (const atom of members.trim().split(/\s+/)) kinds.set(Number(atom) - 1, type === "RAC" ? "racemic" : "relative");
+  for (const { kind, atoms } of enhancedStereoGroups(block)) {
+    if (kind !== "absolute") for (const atom of atoms) kinds.set(atom, kind);
   }
   return kinds;
+}
+
+/** The CXSMILES stereo groups of a molecule when any is racemic (&) or relative (o); "" when all stereo is absolute. */
+export function cxStereoGroups(mol: { get_cxsmiles?: () => string }): string {
+  const extension = mol.get_cxsmiles?.().split(" |")[1] ?? "";
+  const found = `|${extension}`.match(/(?<=[|,])(?:a|[o&]\d+):\d+(?:,\d+)*/g) ?? [];
+  return found.some((group) => group[0] !== "a") ? found.join(",") : "";
 }

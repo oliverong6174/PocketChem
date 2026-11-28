@@ -58,6 +58,7 @@ export function PropertiesIdentity({ identity, smiles, groups, stereocenters, mo
         <p className="pr-eyebrow">Current molecule</p>
         <h3 className="pr-name">{name}</h3>
         {source ? <p className="pr-confidence">{derived.namingStatus === "unsupported" ? <span>Structure-derived name unavailable</span> : derived.displayName.toLowerCase() !== name.toLowerCase() ? <span>Structure-derived name: {derived.displayName}</span> : null}<span>{source.sourceId}</span></p> : <p className="pr-confidence"><strong>{nomenclature.namingConfidence} confidence</strong><span>in structure-derived name</span>{nomenclature.commonName && nomenclature.commonName.toLowerCase() !== name.toLowerCase() ? <span>Also known as <em>{nomenclature.commonName}</em></span> : null}</p>}
+        {derived.stereoStatus ? <p className="pr-generic" data-testid="pr-stereo-status" role="note">{derived.stereoStatus.note}</p> : null}
         <dl className="pr-keyfacts">
           {composition?.rows.filter((row) => ["formula", "mw", "exactMass", "charge"].includes(row.id)).map((row) => (
             <div key={row.id}><dt>{row.label}</dt><dd>{row.value}</dd></div>

@@ -1715,6 +1715,7 @@ export default function SpectroscopyPage({ openRequest = null, onOpenHandled }: 
         currentSmiles,
         hierarchy.primaryGroups,
         hierarchy.mainGroup,
+        snapshot?.componentMolfiles,
       );
       const identity = await resolveStructureIdentity(
         currentSmiles,

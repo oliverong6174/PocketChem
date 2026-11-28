@@ -79,7 +79,7 @@ import { SUBJECT_TOOLS, parseRoute, routeHash, type BiochemistryToolId, type Bio
   import { runLeaveHooks } from "./utils/persistence/leaveGate";
   import { ANALYSIS_APP_PAGE } from "./utils/persistence/analysisLibraryApp";
   import { useWorkspacePersistence } from "./utils/persistence/useWorkspacePersistence";
-  import { ketHasStructureText, ketIdentityKey } from "./utils/persistence/ketIdentity";
+  import { identityKeyMatches, ketHasStructureText, ketIdentityKey } from "./utils/persistence/ketIdentity";
   import {
     PROPERTIES_ENGINE_VERSION,
     describePropertiesAnalysis,
@@ -430,7 +430,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
         await api.setMolecule(saved.ket, { needZoom: true });
         const actual = await ketIdentityKey(await api.getKet());
         if (!stillWanted()) return;
-        if (saved.key && actual !== saved.key) throw new Error("The restored structure does not match the saved one.");
+        if (saved.key && !identityKeyMatches(actual, saved.key)) throw new Error("The restored structure does not match the saved one.");
       } catch (restoreError) {
         console.warn("[PocketChem:Properties] Could not restore the saved structure.", restoreError);
         if (persistence.isCurrent(token)) {
@@ -1125,6 +1125,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
             safeSmiles,
             hierarchy.primaryGroups,
             hierarchy.mainGroup,
+            editorSnapshot?.componentMolfiles,
           ).catch((nomenclatureError) => {
             console.error(
               "Nomenclature/property analysis failed:",
