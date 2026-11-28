@@ -85,16 +85,38 @@ try {
   await shot('unspecified');
 
   // racemic and relative drawings (loaded straight into the editor, then analyzed)
-  for (const [group, word] of [['&1', 'racemic'], ['o1', 'relative']]) {
-    await ev(`window.ketcher.setMolecule(${q(`CC(C)C[C@H](N)C(O)=O |${group}:4|`)})`);
+  const draw = async (text, what) => {
+    await ev(`window.ketcher.setMolecule(${q(text)})`);
     await sleep(2500);
     await clickText('Analyze Molecule', 900);
-    await analyzed(word);
+    await analyzed(what);
     await sleep(900);
+  };
+  const note = () => ev(`document.querySelector('[data-testid=pr-stereo-status]')?.textContent??''`);
+  const absolute = /\((\d*[RS])(,\d*[RSEZ])*\)-|\b[LD]-/;
+  // Stage 29B-1D-1B: the drawing keeps the connectivity of the name just imported, so that name must not carry over.
+  await load('L-leucine');
+  check('absolute heading and no stereo-group note', /L-|\(2?S\)/.test(await heading()) && (await note()) === '', `${await heading()} | ${await note()}`);
+  for (const [group, word, prefix] of [['&1', 'racemic', 'rac-'], ['o1', 'relative', 'rel-']]) {
+    await draw(`CC(C)C[C@H](N)C(O)=O |${group}:4|`, word);
     shown = await stereo();
     check(`${word} drawing is labelled ${word}`, new RegExp(`as drawn \\(${word}\\)`).test(shown.line), `${JSON.stringify(shown)} ${(await ev('window.ketcher.getKet()')).match(/stereoLabel[^,}]*/g)}`);
+    const title = await heading();
+    check(`${word} heading: ${prefix}name, no absolute designation, with a note`, title.startsWith(prefix) && !absolute.test(title) && new RegExp(word, 'i').test(await note()), `${title} | ${await note()}`);
+    await shot(word);
+    await draw(`C[C@@H](O)[C@H](N)C(O)=O |${group}:1,3|`, `${word} threonine`);
+    check(`${word} two-centre heading keeps the relative descriptors`, new RegExp(`^${prefix}\\(2[RS],3[RS]\\)-`).test(await heading()), await heading());
   }
-  await shot('relative');
+  await draw('C[C@@H](O)[C@H](N)C(O)=O |&1:3|', 'mixed');
+  check('mixed groups: heading without R/S, with a note', !absolute.test(await heading()) && /Mixed or unsupported/.test(await note()), `${await heading()} | ${await note()}`);
+  await shot('mixed');
+  await draw('C[C@@H](O)[C@H](N)C(O)=O', 'absolute again');
+  check('absolute drawing is headed with R/S again', /\(2[RS],3[RS]\)-/.test(await heading()) && (await note()) === '', `${await heading()} | ${await note()}`);
+
+  // long chain: more than 99 atoms in the V2000 block
+  await load(`smiles:N${'[C@@H](C)C(=O)N'.repeat(19)}[C@@H](C)C(=O)O`);
+  shown = await stereo();
+  check('alanine 20-mer shows all 20 stereocentres', shown.tile === '20' && descriptors(shown.line) === 'S'.repeat(20), JSON.stringify(shown).slice(0, 200));
 
   // 2. name field follows Undo/Redo
   await load('glucose');
