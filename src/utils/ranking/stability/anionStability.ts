@@ -1,4 +1,5 @@
 import { getRDKit } from "../../rdkit";
+import { v2000BondFields } from "../../v2000Molblock";
 
 
 export type CarbanionSubstitution =
@@ -58,9 +59,9 @@ function parseMolBlock(molblock: string): ParsedMolBlock {
 
   const bonds: Array<[number, number]> = bondLines
     .map((line) => {
-      const parts = line.trim().split(/\s+/);
-      const atomA = Number.parseInt(parts[0], 10) - 1;
-      const atomB = Number.parseInt(parts[1], 10) - 1;
+      const [first, second] = v2000BondFields(line);
+      const atomA = first - 1;
+      const atomB = second - 1;
 
       if (!Number.isFinite(atomA) || !Number.isFinite(atomB)) {
         return null;

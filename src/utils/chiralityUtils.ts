@@ -1,5 +1,5 @@
 import { getRDKit } from "./rdkit";
-import { stereoGroupKinds, v2000Molblock, type StereoGroupKind } from "./v2000Molblock";
+import { v2000BondFields, stereoGroupKinds, v2000Molblock, type StereoGroupKind } from "./v2000Molblock";
 
 export type ChiralityConfiguration = "R" | "S" | "unknown";
 
@@ -74,12 +74,10 @@ function parseMolBlock(molblock: string): ParsedMolBlock {
 
   const bonds: ParsedBond[] = bondLines
     .map((line, index) => {
-      const parts = line.trim().split(/\s+/);
+      const [first, second, bondOrder, stereoCode] = v2000BondFields(line);
 
-      const atomA = Number.parseInt(parts[0], 10) - 1;
-      const atomB = Number.parseInt(parts[1], 10) - 1;
-      const bondOrder = Number.parseInt(parts[2], 10);
-      const stereoCode = Number.parseInt(parts[3] ?? "0", 10);
+      const atomA = first - 1;
+      const atomB = second - 1;
 
       if (
         !Number.isFinite(atomA) ||

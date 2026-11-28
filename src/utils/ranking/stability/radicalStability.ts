@@ -1,4 +1,5 @@
 import { getRDKit } from "../../rdkit";
+import { v2000BondFields } from "../../v2000Molblock";
 
 export type CarbonRadicalSubstitution =
   | "methyl"
@@ -83,10 +84,9 @@ function parseMolBlock(molblock: string): ParsedMolBlock {
 
   const bonds = bondLines
     .map((line) => {
-      const parts = line.trim().split(/\s+/);
-      const atomA = Number.parseInt(parts[0], 10) - 1;
-      const atomB = Number.parseInt(parts[1], 10) - 1;
-      const order = Number.parseInt(parts[2], 10);
+      const [first, second, order] = v2000BondFields(line);
+      const atomA = first - 1;
+      const atomB = second - 1;
 
       if (
         !Number.isFinite(atomA) ||
