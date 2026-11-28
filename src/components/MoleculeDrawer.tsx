@@ -13,6 +13,7 @@ import { type MoleculeNameResolution } from "../utils/moleculeNameResolver";
 import NameVariantChooser from "./NameVariantChooser";
 import { inputFromNameResolution, loadInputIntoEditor, MoleculeInputError, resolveMoleculeInput } from "../utils/moleculeInput";
 import { extractKetMolecules, type KetDocument } from "../utils/ketcherKet";
+import { restoredFieldText } from "../utils/history/nameField";
 
 const KetcherEditor = lazy(() => import("./KetcherEditor"));
 const IsolatedKetcherEditor = lazy(() => import("./IsolatedKetcherEditor"));
@@ -94,8 +95,12 @@ type MoleculeDrawerProps = {
 export type MoleculeDrawerHandle = {
   /** The loaded name's form choice, kept with a history entry. */
   selection: () => DrawerSelection | null;
-  /** Runs a programmatic editor write without treating it as a user edit, then shows `selection`. */
-  replace: (write: () => Promise<boolean>, selection: DrawerSelection | null) => Promise<boolean>;
+  /** The typed name or SMILES that produced the current drawing; "" when it came from anything else. */
+  submitted: () => string;
+  /** The drawing was replaced by something other than the name field. */
+  forgetSubmission: () => void;
+  /** Runs a programmatic editor write without treating it as a user edit, then shows `selection` and `submitted`. */
+  replace: (write: () => Promise<boolean>, selection: DrawerSelection | null, submitted: string) => Promise<boolean>;
 };
 
 type ErrorBoundaryProps = {
@@ -232,6 +237,9 @@ function MoleculeDrawer({
   // The forms of the name last loaded. `base` is the drawing before an Add, so another form replaces only that molecule.
   const [formGroup, setFormGroup] = useState<DrawerSelection | null>(null);
   const formGroupRef = useRef<DrawerSelection | null>(null);
+  // The text behind the current drawing, and the text the field was last known to have submitted.
+  const drawingQueryRef = useRef("");
+  const fieldQueryRef = useRef("");
   const apiRef = useRef<KetcherApi | null>(null);
   const structureCheckVersionRef = useRef(0);
   const suppressEditorChangeRef = useRef(false);
@@ -252,6 +260,8 @@ function MoleculeDrawer({
     structureCheckVersionRef.current += 1;
     suppressEditorChangeRef.current = false;
     setNameQuery("");
+    drawingQueryRef.current = "";
+    fieldQueryRef.current = "";
     setIsResolvingName(false);
     setNameMessage(null);
     setNameMessageKind("info");
@@ -326,6 +336,7 @@ function MoleculeDrawer({
       setNameMessage(null);
       // The drawing is no longer just that molecule: switching forms would discard the user's edit.
       updateFormGroup(null);
+      drawingQueryRef.current = "";
       onChange?.();
     }
   }, [onChange, refreshHasStructure, updateFormGroup]);
@@ -333,12 +344,18 @@ function MoleculeDrawer({
   useEffect(() => {
     registerHandle?.({
       selection: () => formGroupRef.current,
-      replace: async (write, selection) => {
+      submitted: () => drawingQueryRef.current,
+      forgetSubmission: () => { drawingQueryRef.current = ""; },
+      replace: async (write, selection, submitted) => {
         suppressEditorChangeRef.current = true;
         try {
           const written = await write();
           if (written) {
             updateFormGroup(selection);
+            const lastSubmitted = fieldQueryRef.current;
+            setNameQuery((current) => restoredFieldText(current, lastSubmitted, submitted));
+            drawingQueryRef.current = submitted;
+            fieldQueryRef.current = submitted;
             setNameChoices(null);
             setNameMessage(null);
           }
@@ -458,6 +475,9 @@ function MoleculeDrawer({
 
         await waitForReadableStructure(api);
         setHasStructure(true);
+        // A form switch keeps the original search text, whatever has been typed since.
+        if (!switching) fieldQueryRef.current = query;
+        drawingQueryRef.current = switching ? fieldQueryRef.current : query;
         onStructureLoaded?.();
 
         // Only a database name carries an identity to install; a SMILES is just a structure.

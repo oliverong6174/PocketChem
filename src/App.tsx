@@ -231,9 +231,9 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
 
 
   // What a Properties history entry keeps besides the drawing. Results are recalculated after a restore.
-  type PropertiesHistoryMeta = { resolution: MoleculeNameResolution | null; selection: DrawerSelection | null; analyzed: boolean };
+  type PropertiesHistoryMeta = { resolution: MoleculeNameResolution | null; selection: DrawerSelection | null; submitted: string; analyzed: boolean };
   type PropertiesSnapshot = MoleculeSnapshot<PropertiesHistoryMeta>;
-  const NO_HISTORY_META: PropertiesHistoryMeta = { resolution: null, selection: null, analyzed: false };
+  const NO_HISTORY_META: PropertiesHistoryMeta = { resolution: null, selection: null, submitted: "", analyzed: false };
   const EMPTY_PROPERTIES: PropertiesSnapshot = { ket: null, key: null, groups: "", meta: NO_HISTORY_META };
 
   function App() {
@@ -520,6 +520,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
         meta: {
           resolution: importedNameResolutionRef.current,
           selection: drawerHandleRef.current?.selection() ?? null,
+          submitted: drawerHandleRef.current?.submitted() ?? "",
           analyzed: Boolean(meta && !meta.stale && meta.structureKey === snapshot.key),
         },
       };
@@ -539,7 +540,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
       propsRestoreBusyRef.current += 1;
       propsRestoringRef.current = true;
       try {
-        return await drawer.replace(() => restoreMolecule(api, target), target.meta.selection);
+        return await drawer.replace(() => restoreMolecule(api, target), target.meta.selection, target.meta.submitted);
       } finally {
         propsRestoreBusyRef.current -= 1;
         window.setTimeout(() => {
@@ -919,7 +920,11 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
       defaultName: defaultAnalysisName,
       apply: async (opened) => {
         let applied = false;
-        await recordProperties("opened analysis", async () => (applied = await applySavedAnalysis(opened)));
+        await recordProperties("opened analysis", async () => {
+          applied = await applySavedAnalysis(opened);
+          if (applied) drawerHandleRef.current?.forgetSubmission();
+          return applied;
+        });
         return applied;
       },
       notify: (item) => setRecoveryNotices((notices) => [...notices, item]),
@@ -2052,6 +2057,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
     const editor = window.ketcher;
     await recordProperties("form change", async () => {
       await editor.setMolecule(resolution.smiles);
+      drawerHandleRef.current?.forgetSubmission();
       importedNameResolutionRef.current = resolution;
     });
     await analyzeMolecule();
@@ -2064,12 +2070,17 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
     if (await molecularStructureKey(snapshot?.smiles ?? "") !== expectedKey) throw new Error("The editor changed after the preview. Analyze it and generate a fresh comparison before replacing the drawing.");
     await recordProperties("counterpart change", async () => {
       await editor.setMolecule(structure);
+      drawerHandleRef.current?.forgetSubmission();
       importedNameResolutionRef.current = resolution;
     });
     await analyzeMolecule();
   }
 
-  const incomingMolecule = useIncomingMolecule({ destination: "analysis", api: window.ketcher ?? null, ready: recovery !== null && activePage === "analysis" && isMainEditorReady && Boolean(window.ketcher), hasWork: Boolean(resultMeta), expectRestore: recovery?.kind === "restored", runOperation: (perform) => recordProperties("transfer", perform) });
+  const incomingMolecule = useIncomingMolecule({ destination: "analysis", api: window.ketcher ?? null, ready: recovery !== null && activePage === "analysis" && isMainEditorReady && Boolean(window.ketcher), hasWork: Boolean(resultMeta), expectRestore: recovery?.kind === "restored", runOperation: (perform) => recordProperties("transfer", async () => {
+    const done = await perform();
+    if (done !== false) drawerHandleRef.current?.forgetSubmission();
+    return done;
+  }) });
 
   {/*RETURN STATEMENT*/}
 
