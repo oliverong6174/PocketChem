@@ -1,15 +1,14 @@
 // Stage 11 live-browser check (real headless Chrome, production build): General Chemistry acid-base / titration tool.
 //   npm run build && node scripts/browser/stage11LiveCheck.mjs
 import path from "node:path";
-import os from "node:os";
-import { q, screenshot, setViewport, sleep, startBrowser, waitFor } from "./lib/chrome.mjs";
+import { q, root, screenshot, setViewport, sleep, startBrowser, waitFor } from "./lib/chrome.mjs";
 
 const results = [];
 const check = (name, ok, detail = "") => {
   results.push(ok);
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  - ${detail}` : ""}`);
 };
-const outDir = process.env.SHOT_DIR ?? path.join(os.tmpdir(), "pc-live11");
+const outDir = process.env.SHOT_DIR ?? path.join(root, "node_modules", ".cache", "pc-live11");
 const { cdp, url, stop } = await startBrowser({ port: 4297, debugPort: 9457 });
 const ev = (expr) => cdp.evaluate(expr);
 const click = (label, scope = "document") => ev(`(() => { const b = [...${scope}.querySelectorAll('button')].find((x) => x.innerText.trim() === ${q(label)} && !x.disabled && x.getClientRects().length); if (!b) return false; b.click(); return true; })()`);

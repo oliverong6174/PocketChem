@@ -1,12 +1,10 @@
 // Shared headless-Chrome (CDP) helpers for the Stage 10 browser checks.
-// Starts `vite preview` on the production build and a headless Chrome/Edge, and exposes a tiny CDP client.
-import { spawn, spawnSync } from "node:child_process";
+// Starts `vite preview` on the production build and a headless Chrome/Edge (see lifecycle.mjs), and exposes a tiny CDP client.
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { launchBrowser, root } from "./lifecycle.mjs";
 
-export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+export { root };
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export const q = (value) => JSON.stringify(value);
 
@@ -71,25 +69,7 @@ export class Cdp {
 
 /** Starts preview + Chrome. Returns { cdp, url, stop }. Ports are fixed per caller to avoid clashes. */
 export async function startBrowser({ port, debugPort }) {
-  const chromePath = [process.env.CHROME_PATH, "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"].find((p) => p && fs.existsSync(p));
-  if (!chromePath) throw new Error("No Chrome/Edge found (set CHROME_PATH).");
-  if (!fs.existsSync(path.join(root, "dist", "index.html"))) throw new Error("dist/ missing; run `npm run build`.");
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "pocketchem-chrome-"));
-  const log = fs.openSync(path.join(os.tmpdir(), `pc-preview-${port}.log`), "w");
-  // stdin stays a pipe: `vite preview` exits when stdin closes on Windows.
-  const preview = spawn(process.execPath, [path.join(root, "node_modules", "vite", "bin", "vite.js"), "preview", "--port", String(port), "--strictPort", "--host", "127.0.0.1"], { cwd: root, stdio: ["pipe", log, log] });
-  const chrome = spawn(chromePath, ["--headless=new", `--remote-debugging-port=${debugPort}`, `--user-data-dir=${profile}`, "--no-first-run", "--disable-gpu", "about:blank"], { stdio: "ignore" });
-  const url = `http://127.0.0.1:${port}/`;
-  const stop = () => {
-    // Killing only the parent leaves Chrome's children holding the debug port and the profile on Windows.
-    try {
-      if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(chrome.pid), "/t", "/f"], { stdio: "ignore" });
-      else chrome.kill();
-    } catch { /* already closed */ }
-    try { preview.kill(); } catch { /* already closed */ }
-    // Each run makes its own profile (tens of MB); left behind they filled the disk.
-    try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (error) { console.warn(`Could not remove ${profile}: ${error.message}`); }
-  };
+  const { url, stop } = launchBrowser({ port, debugPort });
   try {
     await waitFor(async () => (await fetch(url)).ok, "vite preview");
     const target = await waitFor(async () => (await (await fetch(`http://127.0.0.1:${debugPort}/json`)).json()).find((t) => t.type === "page"), "Chrome");

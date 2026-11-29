@@ -1,9 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import {spawn} from 'node:child_process';
-const root=process.cwd(),folder=path.resolve('scripts/benchmarks/stage9l');
+import {launchBrowser} from '../../browser/lib/lifecycle.mjs';
+const folder=path.resolve('scripts/benchmarks/stage9l');
 fs.writeFileSync(path.join(folder,'browser-pid.txt'),String(process.pid));
-const chromePath=process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const results=[];
 function check(name,ok,detail=''){results.push({name,ok,detail});console.log(`${ok?'PASS':'FAIL'} ${name} ${detail}`);}
@@ -18,15 +17,9 @@ class CDP {
   });}
   async eval(expression){const r=await this.send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value;}
 }
-let chrome,preview,cdp,profile;
+let cdp,browser;
 try {
-  if(!fs.existsSync(chromePath))throw Error('Set CHROME_PATH to installed Chrome or Edge');
-  // Keep the temporary profile inside the authorized repository but under the
-  // dependency cache, which Vite excludes from file watching.
-  const cache=path.resolve('node_modules/.cache');fs.mkdirSync(cache,{recursive:true});
-  profile=fs.mkdtempSync(path.join(cache,'pocketchem-stage9l-browser-'));
-  preview=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--port','4192','--strictPort','--host','127.0.0.1'],{cwd:root,stdio:'ignore',windowsHide:true});
-  chrome=spawn(chromePath,['--headless=new','--remote-debugging-port=9352',`--user-data-dir=${profile}`,'--no-first-run','--disable-gpu','--window-size=1450,2000','about:blank'],{stdio:'ignore',windowsHide:true});
+  browser=launchBrowser({port:4192,debugPort:9352,windowSize:'1450,2000'});
   await until(async()=> (await fetch('http://127.0.0.1:4192')).ok,'preview');
   const target=await until(async()=> (await(await fetch('http://127.0.0.1:9352/json',{signal:AbortSignal.timeout(2000)})).json()).find(t=>t.type==='page'),'Chrome');
   cdp=new CDP(target.webSocketDebuggerUrl);await cdp.ready;
@@ -71,12 +64,7 @@ try {
 } catch(error){check('browser harness',false,String(error));}
 finally {
   cdp?.ws.close();
-  for(const child of [chrome,preview])if(child){child.kill();await sleep(250);}
-  if(profile){
-    const target=path.resolve(profile),allowed=path.resolve('node_modules/.cache')+path.sep;
-    if(!target.startsWith(allowed)||!path.basename(target).startsWith('pocketchem-stage9l-browser-'))throw Error('Unsafe profile path');
-    for(let i=0;i<8;i++){try{fs.rmSync(target,{recursive:true,force:true});break;}catch{await sleep(300);}}
-  }
+  browser?.stop();
   fs.writeFileSync(path.join(folder,'browser-results.json'),JSON.stringify(results,null,2)+'\n');
 }
 process.exitCode=results.every(r=>r.ok)?0:1;
