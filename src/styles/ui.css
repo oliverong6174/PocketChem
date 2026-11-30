@@ -1437,11 +1437,30 @@ th {
 .mf:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .mv-note { color: var(--text-muted); font-size: var(--fs-sm, 0.8rem); }
 .mv-note:empty { display: none; }
-.shell-shortcuts { display: none; }
+.shell-shortcuts, .shell-report { display: none; }
 @media (min-width: 960px) {
   .shell-shortcuts { display: inline-grid; flex: none; margin-left: auto; }
-  .shell-shortcuts + .shell-theme { margin-left: 0; }
+  .shell-report { display: inline-grid; flex: none; }
+  .shell-report + .shell-theme { margin-left: 0; }
 }
+[data-testid="sheet-report"] { margin-left: 8px; }
+
+/* Report a problem */
+.dialog.bug-report { width: min(560px, 100%); text-align: left; }
+.bug-form { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.bug-field { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; font-weight: 600; color: var(--text-strong); }
+.bug-field :is(input, select, textarea) { width: 100%; box-sizing: border-box; font-weight: 400; }
+.bug-field textarea { resize: vertical; font-family: inherit; }
+.bug-more summary { cursor: pointer; font-size: .85rem; color: var(--text-muted); padding: 4px 0; }
+.bug-more .bug-field { margin-top: 8px; }
+.bug-consent { display: flex; align-items: center; gap: 8px; font-size: .9rem; min-height: var(--touch); }
+.bug-diagnostics { margin: 0; padding: 8px 12px; list-style: none; background: var(--surface-sunken); border-radius: var(--radius-md); font-size: .8rem; overflow-wrap: anywhere; }
+.bug-note { margin: 0; font-size: .8rem; color: var(--text-muted); }
+.bug-note:empty { display: none; }
+.bug-error { margin: -4px 0 0; font-size: .8rem; color: var(--status-danger); }
+.bug-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.bug-actions .bug-clear { margin-right: auto; }
+.bug-actions a.primary-button { display: inline-flex; align-items: center; box-sizing: border-box; min-height: var(--touch); padding: 10px 16px; border-radius: var(--radius-md); font-weight: 600; text-decoration: none; }
 .dialog.shortcut-reference { width: min(720px, 100%); display: flex; flex-direction: column; overflow: hidden; }
 .shortcut-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .shortcut-head h2 { margin: 0; font-size: 1.1rem; }

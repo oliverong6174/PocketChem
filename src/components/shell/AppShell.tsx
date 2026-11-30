@@ -6,6 +6,7 @@ import { ShortcutReference } from "../shortcuts/ShortcutReference";
 import { shortcutLabel, useSaveShortcut, useShortcut } from "../shortcuts/useShortcuts";
 import { Icon } from "../ui/Icon";
 import { useDialog } from "../ui/useDialog";
+import { BugReportDialog } from "./BugReportDialog";
 import { PlannedSubjectDialog } from "./PlannedSubjectDialog";
 import { SubjectPicker } from "./SubjectPicker";
 import { ThemeToggle } from "./ThemeToggle";
@@ -47,8 +48,10 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
   const activeTool = tools.find((tool) => tool.id === activeToolId) ?? tools[0];
   const headerRef = useRef<HTMLElement>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  // The shell is on every subject, so these two are registered once, here.
+  const [reportOpen, setReportOpen] = useState(false);
+  // The shell is on every subject, so these are registered once, here.
   useShortcut(SHORTCUTS.reference, () => setShortcutsOpen(true));
+  useShortcut(SHORTCUTS.report, () => setReportOpen(true));
   useSaveShortcut();
 
   // Publish the real height of the sticky header so that sticky content below it
@@ -107,6 +110,10 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
 
           <button aria-haspopup="dialog" aria-keyshortcuts="Shift+?" aria-label="Keyboard shortcuts" className="icon-button shell-shortcuts" data-testid="open-shortcuts" onClick={() => setShortcutsOpen(true)} title="Keyboard shortcuts (?)" type="button">
             <Icon name="keyboard" size={18} />
+          </button>
+
+          <button aria-haspopup="dialog" aria-keyshortcuts="Alt+Shift+P" aria-label="Report a problem" className="icon-button shell-report" data-testid="open-report" onClick={() => setReportOpen(true)} title={`Report a problem (${shortcutLabel(SHORTCUTS.report)})`} type="button">
+            <Icon name="bug" size={18} />
           </button>
 
           <div className="shell-theme">
@@ -197,11 +204,14 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
             <h2 className="sheet-subject">Appearance</h2>
             <ThemeToggle onChange={setPreference} preference={preference} />
             <button className="secondary-button" data-testid="sheet-shortcuts" onClick={() => { setSheetOpen(false); setShortcutsOpen(true); }} type="button">Keyboard shortcuts</button>
+            <button className="secondary-button" data-testid="sheet-report" onClick={() => { setSheetOpen(false); setReportOpen(true); }} type="button">Report a problem</button>
           </div>
         </div>
       ) : null}
 
       {shortcutsOpen ? <ShortcutReference onClose={() => setShortcutsOpen(false)} /> : null}
+
+      {reportOpen ? <BugReportDialog onClose={() => setReportOpen(false)} subject={subject.label} workspace={activeTool.label} /> : null}
 
       <PlannedSubjectDialog onClose={() => setPreview(null)} subject={preview} />
     </>
