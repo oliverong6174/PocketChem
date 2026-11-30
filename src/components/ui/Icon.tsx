@@ -18,6 +18,7 @@ const PATHS = {
   moon: "M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z",
   system: "M4 5h16v11H4V5zm5 15h6m-3-4v4",
   menu: "M4 7h16M4 12h16M4 17h16",
+  keyboard: "M3 6h18v12H3V6zm4 4h.01M11 10h.01M15 10h.01M18 10h.01M7 14h10",
   close: "M6 6l12 12M18 6L6 18",
   chevron: "M7 10l5 5 5-5",
   info: "M12 21a9 9 0 100-18 9 9 0 000 18zm0-10v6m0-9.5v.01",

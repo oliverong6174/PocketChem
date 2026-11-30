@@ -36,6 +36,7 @@ import { getAppAnalysisLibrary } from "../utils/persistence/analysisLibraryApp";
 import type { OpenedAnalysis } from "../utils/persistence/analysisLibrary";
 import { transferIntoEditors } from "../utils/persistence/handoffTransfer";
 import { ReplaceWorkspacePrompt, SaveAnalysisForm } from "./SavedAnalysisControls";
+import { saveHint } from "./shortcuts/useShortcuts";
 import { useSavedAnalysisOpen } from "../utils/persistence/useSavedAnalysisOpen";
 import { describeRankingAnalysis } from "../utils/persistence/rankingWorkspace";
 
@@ -719,7 +720,8 @@ export default function RankingPage({ openRequest = null, onOpenHandled }: Ranki
                 setSaveForm({ name: defaultAnalysisName() });
               }}
               disabled={!resultMeta || comparisonMolecules.length === 0 || isAnalyzing || isOpening || saveBusy}
-              title={comparisonMolecules.length > 0 ? "Keep this comparison in Saved analyses" : "Add a molecule first"}
+              data-shortcut="save"
+              title={comparisonMolecules.length > 0 ? saveHint("Keep this comparison in Saved analyses") : "Add a molecule first"}
             >
               Save Analysis
             </button>

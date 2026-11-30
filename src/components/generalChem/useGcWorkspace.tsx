@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ReplaceWorkspacePrompt, SaveAnalysisForm } from "../SavedAnalysisControls";
+import { saveHint } from "../shortcuts/useShortcuts";
 import WorkspaceNotice, { type WorkspaceNoticeItem } from "../WorkspaceNotice";
 import { getAppAnalysisLibrary } from "../../utils/persistence/analysisLibraryApp";
 import type { OpenedAnalysis } from "../../utils/persistence/analysisLibrary";
@@ -180,7 +181,7 @@ export function useGcWorkspace<I>(cfg: WorkspaceConfig<I>) {
   const actions = (
     <div className="gc-toolbar-actions">
       <button className="secondary-button" onClick={reset} type="button">Reset</button>
-      <button className="secondary-button" disabled={!live} onClick={() => { setSaveMessage(null); setSaveForm({ name: defaultName() }); }} type="button">Save Analysis</button>
+      <button data-shortcut="save" title={saveHint("Save analysis")} className="secondary-button" disabled={!live} onClick={() => { setSaveMessage(null); setSaveForm({ name: defaultName() }); }} type="button">Save Analysis</button>
     </div>
   );
   const saveFormEl = (

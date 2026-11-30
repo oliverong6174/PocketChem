@@ -1432,3 +1432,24 @@ th {
 .mf-incoming .button-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .mf .mf-tools svg, .mf-menu svg { width: 16px; height: 16px; max-width: none; max-height: none; }
 .mf .mf-tools .mf-more svg { width: 14px; height: 14px; }
+
+/* Keyboard: focused depictions, the viewer's copy note and the shortcut reference. */
+.mf:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mv-note { color: var(--text-muted); font-size: var(--fs-sm, 0.8rem); }
+.mv-note:empty { display: none; }
+.shell-shortcuts { display: none; }
+@media (min-width: 960px) {
+  .shell-shortcuts { display: inline-grid; flex: none; margin-left: auto; }
+  .shell-shortcuts + .shell-theme { margin-left: 0; }
+}
+.dialog.shortcut-reference { width: min(720px, 100%); display: flex; flex-direction: column; overflow: hidden; }
+.shortcut-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.shortcut-head h2 { margin: 0; font-size: 1.1rem; }
+.shortcut-groups { overflow: auto; min-height: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 4px 28px; align-content: start; text-align: left; padding-right: 12px; }
+.shortcut-groups h3 { margin: 12px 0 4px; font-size: .85rem; color: var(--text-strong); }
+.shortcut-groups dl { margin: 0; }
+.shortcut-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: .85rem; }
+.shortcut-row dt { display: flex; flex-direction: column; }
+.shortcut-row dd { margin: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.shortcut-row kbd { border: 1px solid var(--border-strong); border-radius: 4px; padding: 1px 6px; font: inherit; font-size: .75rem; white-space: nowrap; }
+.shortcut-where, .shortcut-note { color: var(--text-muted); font-size: .75rem; }

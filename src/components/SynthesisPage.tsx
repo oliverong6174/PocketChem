@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { MolecularFigure } from "./ui/MolecularFigure";
 import { componentSource } from "../utils/moleculeTransfer";
 import MoleculeDrawer, { type KetcherApi } from "./MoleculeDrawer";
+import { saveHint } from "./shortcuts/useShortcuts";
 import { rendererForReactionDisplay } from "./reactionProductRenderer";
 import {
   analyzeFunctionalGroupHierarchy,
@@ -1583,7 +1584,8 @@ export default function SynthesisPage({ openRequest = null, onOpenHandled }: Syn
                 setSaveMessage(null);
                 setSaveForm({ name: defaultAnalysisName() });
               }}
-              title={resultMeta ? "Keep this analysis in Saved analyses" : "Run a search first"}
+              data-shortcut="save"
+              title={resultMeta ? saveHint("Keep this analysis in Saved analyses") : "Run a search first"}
               type="button"
             >
               Save Analysis

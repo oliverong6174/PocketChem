@@ -32,6 +32,7 @@ import { getAppAnalysisLibrary } from "../utils/persistence/analysisLibraryApp";
 import type { OpenedAnalysis } from "../utils/persistence/analysisLibrary";
 import { transferIntoEditors } from "../utils/persistence/handoffTransfer";
 import { ReplaceWorkspacePrompt, SaveAnalysisForm } from "./SavedAnalysisControls";
+import { saveHint } from "./shortcuts/useShortcuts";
 import { useSavedAnalysisOpen } from "../utils/persistence/useSavedAnalysisOpen";
 import { describeSpectroscopyAnalysis } from "../utils/persistence/spectroscopyWorkspace";
 import {
@@ -1835,7 +1836,8 @@ export default function SpectroscopyPage({ openRequest = null, onOpenHandled }: 
             className="secondary-button"
             type="button"
             disabled={!resultMeta || !result || isAnalyzing || isOpening || saveBusy}
-            title={result ? "Keep these spectra in Saved analyses" : "Predict spectra first"}
+            data-shortcut="save"
+            title={result ? saveHint("Keep these spectra in Saved analyses") : "Predict spectra first"}
             onClick={() => {
               setSaveMessage(null);
               setSaveForm({ name: defaultAnalysisName() });

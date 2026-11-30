@@ -3,6 +3,7 @@ import { useIncomingMolecule } from "./ui/useIncomingMolecule";
 import MoleculeDrawer, { type KetcherApi } from "./MoleculeDrawer";
 import WorkspaceNotice, { type WorkspaceNoticeItem } from "./WorkspaceNotice";
 import { ReplaceWorkspacePrompt, SaveAnalysisForm } from "./SavedAnalysisControls";
+import { saveHint } from "./shortcuts/useShortcuts";
 import { ChairDrawing, EnergyGraph, NewmanDrawing, SawhorseDrawing, StructureMap } from "./conformations/views";
 import { easeInOut, morphConformer, prefersReducedMotion } from "./conformations/morph";
 import { Badge, Callout, DiagramFrame, Disclosure, EmptyState, EvidenceBadge, Explanation, Legend, Panel } from "./ui/primitives";
@@ -737,7 +738,7 @@ export default function ConformationsPage({ openRequest = null, onOpenHandled, h
             <div className="conf-toolbar-actions">
               <button className="ghost-button" type="button" onClick={undo} disabled={history.length === 0}>Undo</button>
               <button className="ghost-button" type="button" onClick={reset}>Reset view</button>
-              <button className="secondary-button" type="button" disabled={!liveResults} onClick={() => { setSaveMessage(null); setSaveForm({ name: defaultAnalysisName() }); }}>Save Analysis</button>
+              <button data-shortcut="save" title={saveHint("Save analysis")} className="secondary-button" type="button" disabled={!liveResults} onClick={() => { setSaveMessage(null); setSaveForm({ name: defaultAnalysisName() }); }}>Save Analysis</button>
             </div>
           </div>
           {saveForm && (

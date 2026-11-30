@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { HistoryStatus } from "../../utils/history/operationHistory";
+import { SHORTCUTS } from "../../utils/shortcuts/definitions";
+import { shortcutLabel } from "../shortcuts/useShortcuts";
 
 type Props = {
   history: { subscribe: (listener: () => void) => () => void; getState: () => HistoryStatus };
@@ -17,7 +19,7 @@ export default function HistoryControls({ history, disabled = false, onUndo, onR
       data-testid={`history-${verb.toLowerCase()}`}
       disabled={disabled || busy || !label}
       onClick={onClick}
-      title={label ? `${verb} ${label}` : `Nothing to ${verb.toLowerCase()}`}
+      title={label ? `${verb} ${label} (${shortcutLabel(verb === "Undo" ? SHORTCUTS.undo : SHORTCUTS.redo)})` : `Nothing to ${verb.toLowerCase()}`}
       type="button"
     >
       {verb}

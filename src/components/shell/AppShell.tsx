@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ORGANIC_TOOLS, SUBJECTS, TOOL_GROUPS, type SubjectDef, type SubjectId, type ToolDef } from "../../navigation/subjects";
 import { useTheme } from "../../theme/useTheme";
+import { SHORTCUTS } from "../../utils/shortcuts/definitions";
+import { ShortcutReference } from "../shortcuts/ShortcutReference";
+import { shortcutLabel, useSaveShortcut, useShortcut } from "../shortcuts/useShortcuts";
 import { Icon } from "../ui/Icon";
 import { useDialog } from "../ui/useDialog";
 import { PlannedSubjectDialog } from "./PlannedSubjectDialog";
@@ -43,6 +46,10 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
   const subject = SUBJECTS.find((entry) => entry.id === activeSubject) ?? SUBJECTS[0];
   const activeTool = tools.find((tool) => tool.id === activeToolId) ?? tools[0];
   const headerRef = useRef<HTMLElement>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  // The shell is on every subject, so these two are registered once, here.
+  useShortcut(SHORTCUTS.reference, () => setShortcutsOpen(true));
+  useSaveShortcut();
 
   // Publish the real height of the sticky header so that sticky content below it
   // (molecule previews, inspectors) offsets itself from the measured value rather than a guessed one.
@@ -76,10 +83,10 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
           </div>
 
           {onOpenSearch ? (
-            <button aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Search concepts and tools" className="shell-search" data-testid="open-search" onClick={onOpenSearch} type="button">
+            <button aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Search concepts and tools" className="shell-search" data-testid="open-search" onClick={onOpenSearch} title={`Search (${shortcutLabel(SHORTCUTS.search)})`} type="button">
               <Icon name="search" size={16} />
               <span className="shell-search-text">Search</span>
-              <kbd className="shell-search-key">Ctrl K</kbd>
+              <kbd className="shell-search-key">{shortcutLabel(SHORTCUTS.search).replace("+", " ")}</kbd>
             </button>
           ) : null}
 
@@ -96,6 +103,10 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
               <span className="shell-menu-current">{activeTool.label}</span>
             </span>
             <Icon name="menu" size={20} />
+          </button>
+
+          <button aria-haspopup="dialog" aria-keyshortcuts="Shift+?" aria-label="Keyboard shortcuts" className="icon-button shell-shortcuts" data-testid="open-shortcuts" onClick={() => setShortcutsOpen(true)} title="Keyboard shortcuts (?)" type="button">
+            <Icon name="keyboard" size={18} />
           </button>
 
           <div className="shell-theme">
@@ -185,9 +196,12 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
 
             <h2 className="sheet-subject">Appearance</h2>
             <ThemeToggle onChange={setPreference} preference={preference} />
+            <button className="secondary-button" data-testid="sheet-shortcuts" onClick={() => { setSheetOpen(false); setShortcutsOpen(true); }} type="button">Keyboard shortcuts</button>
           </div>
         </div>
       ) : null}
+
+      {shortcutsOpen ? <ShortcutReference onClose={() => setShortcutsOpen(false)} /> : null}
 
       <PlannedSubjectDialog onClose={() => setPreview(null)} subject={preview} />
     </>

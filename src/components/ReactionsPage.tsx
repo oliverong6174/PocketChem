@@ -44,6 +44,7 @@ import { getAppAnalysisLibrary } from "../utils/persistence/analysisLibraryApp";
 import type { OpenedAnalysis } from "../utils/persistence/analysisLibrary";
 import { useSavedAnalysisOpen } from "../utils/persistence/useSavedAnalysisOpen";
 import { ReplaceWorkspacePrompt, SaveAnalysisForm } from "./SavedAnalysisControls";
+import { saveHint } from "./shortcuts/useShortcuts";
 import { ReactionResultsExplorer } from "./reactions/ReactionResultsExplorer";
 
 import {
@@ -1464,7 +1465,8 @@ export default function ReactionsPage({
           <button
             className="secondary-button"
             disabled={!resultMeta || isAnalyzing || isAdopting || saveBusy}
-            title={resultMeta ? "Keep this analysis in Saved analyses" : "Run a prediction first"}
+            data-shortcut="save"
+            title={resultMeta ? saveHint("Keep this analysis in Saved analyses") : "Run a prediction first"}
             onClick={() => {
               setSaveMessage(null);
               setSaveForm({ name: defaultAnalysisName() });

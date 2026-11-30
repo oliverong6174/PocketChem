@@ -1,6 +1,8 @@
 import { useContext, useEffect, useId, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigation } from "../../navigation/NavigationContext";
+import { SHORTCUTS } from "../../utils/shortcuts/definitions";
+import { matches, shortcutLabel, useEscapeLayer } from "../shortcuts/useShortcuts";
 import {
   copyMolecule,
   destinationsAccepting,
@@ -58,13 +60,15 @@ export function MolecularFigure({ svg, title, source = null, className, clickToE
   const canSend = Boolean(source) && actions?.send !== false;
 
   useEffect(() => () => window.clearTimeout(noteTimer.current), []);
+  useEscapeLayer(menu !== null, () => {
+    rootRef.current?.querySelector<HTMLElement>(`[data-menu-button="${menu}"]`)?.focus();
+    setMenu(null);
+  });
   useEffect(() => {
     if (!menu) return undefined;
     const close = (event: Event) => { const target = event.target as Node; if (!rootRef.current?.contains(target) && !menuRef.current?.contains(target)) setMenu(null); };
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { setMenu(null); rootRef.current?.querySelector<HTMLElement>(`[data-menu-button="${menu}"]`)?.focus(); } };
     document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", onKey, true);
-    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", onKey, true); };
+    return () => document.removeEventListener("pointerdown", close);
   }, [menu]);
 
   const openMenu = (name: Exclude<MenuName, null>, trigger: HTMLElement) => {
@@ -91,13 +95,25 @@ export function MolecularFigure({ svg, title, source = null, className, clickToE
     noteTimer.current = window.setTimeout(() => setNote(null), tone === "ok" ? 1800 : 5000);
   };
 
-  async function copy(format: CopyFormat) {
+  async function copy(format: CopyFormat): Promise<string> {
     setMenu(null);
-    if (!source) return;
+    if (!source) return "";
     const outcome = await copyMolecule(source, format, svg);
-    if (outcome.ok) say(format === "structure" ? "Structure copied" : format === "smiles" ? "SMILES copied" : "Image copied");
-    else say(outcome.message, "warn");
+    const message = !outcome.ok ? outcome.message : format === "structure" ? "Structure copied" : format === "smiles" ? "SMILES copied" : "Image copied";
+    say(message, outcome.ok ? "ok" : "warn");
+    return message;
   }
+
+  /** Enter enlarges the focused depiction; Mod+C copies its structure unless page text is selected. */
+  const onFigureKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    // The viewer and menus are portals: their keys bubble here through React but are not inside this element.
+    if (!rootRef.current?.contains(event.target as Node) || event.repeat) return;
+    if (event.target === rootRef.current && matches(SHORTCUTS.expand, event)) setOpen(true);
+    else if (canCopy && matches(SHORTCUTS.copy, event) && (window.getSelection()?.isCollapsed ?? true)) void copy("structure");
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
 
   async function toggleSend(trigger: HTMLElement) {
     if (menu === "send") { setMenu(null); return; }
@@ -118,14 +134,14 @@ export function MolecularFigure({ svg, title, source = null, className, clickToE
   }
 
   const expandButton = (
-    <button aria-label={`Enlarge ${title}`} className="mf-btn" data-testid="mf-expand" onClick={() => setOpen(true)} title="Enlarge" type="button"><Icon name="expand" size={16} /></button>
+    <button aria-label={`Enlarge ${title}`} className="mf-btn" data-testid="mf-expand" onClick={() => setOpen(true)} title="Enlarge (Enter on the molecule)" type="button"><Icon name="expand" size={16} /></button>
   );
   const toolbar = (
     <>
       {expandButton}
       {canCopy ? (
         <span className="mf-split">
-          <button aria-label="Copy molecule" className="mf-btn" data-testid="mf-copy" onClick={() => void copy("structure")} title="Copy structure (Molfile)" type="button"><Icon name="copy" size={16} /></button>
+          <button aria-label="Copy molecule" className="mf-btn" data-testid="mf-copy" onClick={() => void copy("structure")} title={`Copy structure (Molfile, ${shortcutLabel(SHORTCUTS.copy)})`} type="button"><Icon name="copy" size={16} /></button>
           <button aria-controls={menu === "copy" ? menuId : undefined} aria-expanded={menu === "copy"} aria-haspopup="menu" aria-label="Copy as…" className="mf-btn mf-more" data-menu-button="copy" data-testid="mf-copy-more" onClick={(event) => (menu === "copy" ? setMenu(null) : openMenu("copy", event.currentTarget))} title="Copy as…" type="button"><Icon name="chevron" size={14} /></button>
         </span>
       ) : null}
@@ -136,7 +152,8 @@ export function MolecularFigure({ svg, title, source = null, className, clickToE
   );
 
   return (
-    <div className={`mf${className ? ` ${className}` : ""}${clickToExpand && !tiny ? " mf-clickable" : ""}`} data-testid="molecular-figure" title={htmlTitle} ref={rootRef}>
+    <div className={`mf${className ? ` ${className}` : ""}${clickToExpand && !tiny ? " mf-clickable" : ""}`} data-testid="molecular-figure" title={htmlTitle} ref={rootRef}
+      {...(tiny ? {} : { "aria-keyshortcuts": "Enter", "aria-label": title, onKeyDown: onFigureKey, role: "group", tabIndex: 0 })}>
       <span
         aria-hidden="true"
         className="mf-art"
@@ -166,7 +183,7 @@ export function MolecularFigure({ svg, title, source = null, className, clickToE
             </ul>
           ) : null}
       </>, document.body) : null}
-      {open ? <MoleculeViewer onClose={() => setOpen(false)} svg={svg} title={title} /> : null}
+      {open ? <MoleculeViewer onClose={() => setOpen(false)} onCopy={canCopy ? () => copy("structure") : undefined} svg={svg} title={title} /> : null}
     </div>
   );
 }

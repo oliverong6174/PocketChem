@@ -4,6 +4,7 @@ import { useIncomingMolecule } from "./ui/useIncomingMolecule";
 import MoleculeDrawer, { type KetcherApi } from "./MoleculeDrawer";
 import WorkspaceNotice, { type WorkspaceNoticeItem } from "./WorkspaceNotice";
 import { ReplaceWorkspacePrompt, SaveAnalysisForm } from "./SavedAnalysisControls";
+import { saveHint } from "./shortcuts/useShortcuts";
 import { analyzeFunctionalGroupHierarchy, getCondensedSulfonateSvg } from "../utils/functionalGroups";
 import { analyzeNomenclatureAndProperties } from "../utils/nomenclatureUtils";
 import { getSequentialConditionOptions, reactionRegistry, type SequentialConditionOption } from "../utils/reactionUtils";
@@ -1095,7 +1096,8 @@ export default function ReactionWorkspacePanel({ openRequest = null, onOpenHandl
           className="secondary-button"
           type="button"
           disabled={!workspace || busy}
-          title={workspace ? "Keep this workspace in Saved analyses" : "Add a molecule first"}
+          data-shortcut="save"
+          title={workspace ? saveHint("Keep this workspace in Saved analyses") : "Add a molecule first"}
           onClick={() => {
             setSaveMessage(null);
             setSaveForm({ name: defaultAnalysisName() });

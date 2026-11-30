@@ -18,6 +18,8 @@
 import { readKetcherStructureSnapshot } from "./utils/ketcherSnapshot";
   import MoleculeDrawer, { type DrawerSelection, type KetcherApi, type MoleculeDrawerHandle } from "./components/MoleculeDrawer";
   import HistoryControls from "./components/ui/HistoryControls";
+  import { saveHint, useShortcut } from "./components/shortcuts/useShortcuts";
+  import { SHORTCUTS } from "./utils/shortcuts/definitions";
   import { OperationHistory } from "./utils/history/operationHistory";
   import { captureMolecule, restoreMolecule, sameStructure, snapshotOfKet, type MoleculeSnapshot } from "./utils/history/moleculeSnapshot";
 import { AcidBasePanel } from "./components/properties/AcidBasePanel";
@@ -753,16 +755,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
     const openDestinationRef = useRef(openDestination);
     useEffect(() => { openDestinationRef.current = openDestination; });
     const navigation = useMemo(() => ({ openDestination: (destination: ConceptDestination) => openDestinationRef.current(destination), openSearch }), [openSearch]);
-    useEffect(() => {
-      const onKey = (event: KeyboardEvent) => {
-        if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") {
-          event.preventDefault();
-          setSearchState((current) => (current.open ? current : { open: true, query: "" }));
-        }
-      };
-      window.addEventListener("keydown", onKey);
-      return () => window.removeEventListener("keydown", onKey);
-    }, []);
+    useShortcut(SHORTCUTS.search, () => openSearch());
 
     // ---- Saved Analyses for Properties (Stage 8B-3B-2) ---------------------------------------------
     // "Save Analysis" copies the finished analysis (structure, groups, acid/base, resonance,
@@ -1681,31 +1674,9 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
     return () => cancelAnimationFrame(frame);
   }, [selectedConcept, selectedHybridization, selectedBondType, moleculeAnnotation]);
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (annotationCarouselItems.length <= 1) return;
-
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        goToPreviousAnnotationCard();
-      }
-
-      if (event.key === "ArrowRight") {
-        event.preventDefault();
-        goToNextAnnotationCard();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [
-    annotationCarouselItems.length,
-    goToNextAnnotationCard,
-    goToPreviousAnnotationCard,
-  ]);
+  const cardKeys = activeSubject === "organic" && activePage === "analysis" && annotationCarouselItems.length > 1;
+  useShortcut(SHORTCUTS.previousCard, goToPreviousAnnotationCard, cardKeys);
+  useShortcut(SHORTCUTS.nextCard, goToNextAnnotationCard, cardKeys);
 
   {/* CLICKER FUNCTION */}
   useEffect(() => {
@@ -2004,6 +1975,15 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
     else if (!state.ket) void persistence.discard();
     else requestPersistRef.current();
   };
+
+  // Same conditions as the Undo and Redo buttons. Text fields and Ketcher keep their own Undo (see the registry).
+  const historyKeys = () => activeSubject === "organic" && activePage === "analysis";
+  const pressHistory = async (direction: "undo" | "redo") => {
+    if (!isMainEditorReady || isAnalyzing || isOpening || propertiesHistory.getState().busy) return;
+    await stepHistory(direction);
+  };
+  useShortcut(SHORTCUTS.undo, () => void pressHistory("undo"), historyKeys);
+  useShortcut(SHORTCUTS.redo, () => void pressHistory("redo"), historyKeys);
 
   // What was recovered, what is only a saved snapshot, and what could not be saved.
   const propertiesNotices: WorkspaceNoticeItem[] = [...recoveryNotices];
@@ -2465,7 +2445,8 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
                   setSaveForm({ name: defaultAnalysisName() });
                 }}
                 disabled={!resultMeta || isAnalyzing || isOpening || saveBusy}
-                title={resultMeta ? "Keep this analysis in Saved analyses" : "Analyze a molecule first"}
+                data-shortcut="save"
+                title={resultMeta ? saveHint("Keep this analysis in Saved analyses") : "Analyze a molecule first"}
                 type="button"
               >
                 Save Analysis

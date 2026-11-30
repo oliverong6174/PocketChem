@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
+import { shortcutRegistry } from "../shortcuts/useShortcuts";
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 /**
- * Modal behaviour for hand-built dialogs and sheets: moves focus in, traps Tab, closes on Escape, locks
+ * Modal behaviour for hand-built dialogs and sheets: moves focus in, traps Tab, closes on Escape (topmost first), locks
  * page scroll and returns focus to whatever opened it.
  */
 export function useDialog<T extends HTMLElement>(open: boolean, onClose: () => void) {
@@ -22,13 +23,10 @@ export function useDialog<T extends HTMLElement>(open: boolean, onClose: () => v
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
+    // Escape goes to the newest open dialog or menu only; so does the Tab trap.
+    const layer = shortcutRegistry.pushLayer(() => closeRef.current());
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.stopPropagation();
-        closeRef.current();
-        return;
-      }
-      if (event.key !== "Tab" || !node) return;
+      if (event.key !== "Tab" || !node || !layer.isTop()) return;
       const items = [...node.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
       if (items.length === 0) return;
       const firstItem = items[0];
@@ -44,6 +42,7 @@ export function useDialog<T extends HTMLElement>(open: boolean, onClose: () => v
     document.addEventListener("keydown", onKey, true);
     return () => {
       document.removeEventListener("keydown", onKey, true);
+      layer.remove();
       document.body.style.overflow = previousOverflow;
       if (opener && document.contains(opener)) opener.focus();
     };
