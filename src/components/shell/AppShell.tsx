@@ -21,6 +21,10 @@ interface Props {
   onSelectSubject?: (id: SubjectId) => void;
   /** Opens the global concept search (Ctrl/Cmd+K does the same). */
   onOpenSearch?: () => void;
+  /** Opens the Library (shared by every subject). */
+  onOpenLibrary?: () => void;
+  /** The Library is showing, so no tool of the subject is the current page. */
+  libraryOpen?: boolean;
 }
 
 function BrandMark() {
@@ -39,7 +43,7 @@ function BrandMark() {
  *  - <  960px: one compact bar whose "current tool" button opens a full-height sheet with every tool,
  *    its description, the subject list and the theme control (large touch targets, focus-trapped).
  */
-export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = ORGANIC_TOOLS, activeSubject = "organic", onSelectSubject, onOpenSearch }: Props) {
+export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = ORGANIC_TOOLS, activeSubject = "organic", onSelectSubject, onOpenSearch, onOpenLibrary, libraryOpen = false }: Props) {
   const { preference, setPreference } = useTheme();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [preview, setPreview] = useState<SubjectDef | null>(null);
@@ -52,6 +56,7 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
   // The shell is on every subject, so these are registered once, here.
   useShortcut(SHORTCUTS.reference, () => setShortcutsOpen(true));
   useShortcut(SHORTCUTS.report, () => setReportOpen(true));
+  useShortcut(SHORTCUTS.library, () => onOpenLibrary?.());
   useSaveShortcut();
 
   // Publish the real height of the sticky header so that sticky content below it
@@ -93,6 +98,13 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
             </button>
           ) : null}
 
+          {onOpenLibrary ? (
+            <button aria-current={libraryOpen ? "page" : undefined} aria-keyshortcuts="Alt+Shift+L" aria-label="Library" className="shell-library" data-testid="open-library" onClick={onOpenLibrary} title={`Library (${shortcutLabel(SHORTCUTS.library)})`} type="button">
+              <Icon name="library" size={17} />
+              <span className="shell-library-text">Library</span>
+            </button>
+          ) : null}
+
           <button
             aria-expanded={sheetOpen}
             aria-haspopup="dialog"
@@ -100,10 +112,10 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
             onClick={() => setSheetOpen(true)}
             type="button"
           >
-            <Icon name={activeTool.icon} size={18} />
+            <Icon name={libraryOpen ? "library" : activeTool.icon} size={18} />
             <span className="shell-menu-text">
               <span className="shell-menu-sub">{subject.label}</span>
-              <span className="shell-menu-current">{activeTool.label}</span>
+              <span className="shell-menu-current">{libraryOpen ? "Library" : activeTool.label}</span>
             </span>
             <Icon name="menu" size={20} />
           </button>
@@ -132,8 +144,8 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
                   {groupTools.map((tool) => (
                     <button
                       aria-controls={`page-panel-${tool.id}`}
-                      aria-selected={activeToolId === tool.id}
-                      className={activeToolId === tool.id ? "page-tab active" : "page-tab"}
+                      aria-selected={!libraryOpen && activeToolId === tool.id}
+                      className={!libraryOpen && activeToolId === tool.id ? "page-tab active" : "page-tab"}
                       id={`page-tab-${tool.id}`}
                       key={tool.id}
                       onClick={() => onSelectTool(tool.id)}
@@ -154,7 +166,7 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
         </nav>
       </header>
 
-      <p aria-live="polite" className="tool-context">
+      <p aria-live="polite" className="tool-context" hidden={libraryOpen}>
         <span className="tool-context-name">{activeTool.label}</span>
         <span className="tool-context-summary">{activeTool.summary}</span>
       </p>
@@ -169,6 +181,8 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
               </button>
             </div>
 
+            {onOpenLibrary ? <button aria-current={libraryOpen ? "page" : undefined} className="secondary-button" data-testid="sheet-library" onClick={() => { setSheetOpen(false); onOpenLibrary(); }} type="button">Library</button> : null}
+
             <h2 className="sheet-subject">{subject.label}</h2>
             {TOOL_GROUPS.map((group) => {
               const groupTools = tools.filter((tool) => tool.group === group.id);
@@ -180,8 +194,8 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
                     {groupTools.map((tool) => (
                       <li key={tool.id}>
                         <button
-                          aria-current={activeToolId === tool.id ? "page" : undefined}
-                          className={`sheet-tool${activeToolId === tool.id ? " is-active" : ""}`}
+                          aria-current={!libraryOpen && activeToolId === tool.id ? "page" : undefined}
+                          className={`sheet-tool${!libraryOpen && activeToolId === tool.id ? " is-active" : ""}`}
                           onClick={() => { onSelectTool(tool.id); setSheetOpen(false); }}
                           type="button"
                         >
@@ -211,7 +225,7 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
 
       {shortcutsOpen ? <ShortcutReference onClose={() => setShortcutsOpen(false)} /> : null}
 
-      {reportOpen ? <BugReportDialog onClose={() => setReportOpen(false)} subject={subject.label} workspace={activeTool.label} /> : null}
+      {reportOpen ? <BugReportDialog onClose={() => setReportOpen(false)} subject={subject.label} workspace={libraryOpen ? "Library" : activeTool.label} /> : null}
 
       <PlannedSubjectDialog onClose={() => setPreview(null)} subject={preview} />
     </>

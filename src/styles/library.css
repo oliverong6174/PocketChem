@@ -1,0 +1,96 @@
+/* Stage 29B-1E-1: the Library. Tokens only, except the paper behind RDKit drawings, which are drawn for white. */
+
+.shell-library {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 var(--sp-2);
+  color: var(--text-muted);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font: inherit;
+  cursor: pointer;
+}
+.shell-library:hover { color: var(--text-strong); border-color: var(--border-strong); }
+.shell-library[aria-current="page"] { color: var(--accent-contrast); background: var(--accent-solid); border-color: var(--accent-solid); }
+.shell-library-text { display: none; }
+@media (min-width: 1040px) {
+  .shell-library { padding: 0 var(--sp-3); }
+  .shell-library-text { display: inline; }
+}
+@media (max-width: 420px) {
+  .shell-library { display: none; } /* the navigation sheet carries it */
+}
+
+.library { display: grid; gap: var(--sp-3); width: min(860px, 100%); margin: 0 auto; padding: var(--sp-4); box-sizing: border-box; min-width: 0; }
+.lib-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.lib-head h1 { margin: 0; font-family: var(--font-display); font-size: 1.6rem; color: var(--text-strong); }
+.lib-nav { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.lib-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--sp-4); color: var(--text); background: var(--surface-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-md); font-weight: 600; text-decoration: none; }
+/* The tool description belongs to the tool, not to the Library over it. */
+.tool-context[hidden] { display: none; }
+.lib-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.lib-category { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--text-muted); font-size: 0.85rem; }
+.lib-category select { min-height: 36px; }
+.lib-count { margin: 0; color: var(--text-faint); font-size: 0.8rem; }
+.lib-empty p { margin-top: 0; }
+
+.lib-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+.lib-list li { border-bottom: 1px solid var(--border); }
+.lib-list a { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-2); color: inherit; text-decoration: none; }
+.lib-list a:hover { background: var(--accent-soft); }
+.lib-result-text { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: var(--sp-3); row-gap: 2px; flex: 1; min-width: 0; }
+.lib-result-name { color: var(--text-strong); font-weight: 600; }
+.lib-result-subject { color: var(--text-faint); font-size: 0.78rem; }
+.lib-result-definition { grid-column: 1 / -1; color: var(--text-muted); font-size: 0.9rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .lib-result-text { grid-template-columns: 1fr; }
+}
+.lib-thumb { flex: none; width: 96px; height: 64px; background: #fff; border-radius: var(--radius-md); overflow: hidden; }
+.lib-thumb svg { width: 100%; height: 100%; display: block; }
+
+.lib-entry { display: grid; gap: var(--sp-3); line-height: 1.6; min-width: 0; overflow-wrap: anywhere; }
+.lib-entry > * { min-width: 0; }
+.lib-entry p, .lib-entry h2, .lib-entry h3, .lib-entry dl, .lib-entry ul { margin: 0; }
+.lib-entry h2 { font-family: var(--font-display); font-size: 1.45rem; color: var(--text-strong); outline: none; }
+.lib-entry h3 { margin: var(--sp-2) 0; font-size: 0.95rem; color: var(--text-strong); }
+.lib-meta { display: flex; flex-wrap: wrap; column-gap: var(--sp-4); color: var(--text-faint); font-size: 0.82rem; }
+.lib-aka { color: var(--text-muted); font-size: 0.85rem; }
+.lib-definition { color: var(--text-strong); font-size: 1.05rem; }
+.lib-value { font-family: var(--font-mono, ui-monospace, monospace); font-size: 1.1rem; color: var(--text-strong); }
+.lib-equation { padding: var(--sp-3); background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--text-strong); font-size: 1.1rem; text-align: center; }
+.lib-variables { display: grid; gap: 4px; padding: var(--sp-2) 0 0; font-size: 0.9rem; }
+.lib-variables div { display: grid; grid-template-columns: minmax(64px, max-content) 1fr; gap: var(--sp-3); }
+.lib-variables dt { color: var(--text-strong); font-weight: 600; }
+.lib-variables dd { margin: 0; color: var(--text-muted); }
+.lib-unit { margin-left: var(--sp-3); color: var(--text-faint); }
+.lib-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.lib-related { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); padding: 0; list-style: none; }
+.lib-related a, .lib-entry a { color: var(--accent); }
+.lib-sources, .lib-unsourced { color: var(--text-faint); font-size: 0.8rem; }
+
+.lib-figure { margin: 0; display: grid; gap: var(--sp-2); width: min(440px, 100%); }
+.lib-figure figcaption { color: var(--text-muted); font-size: 0.82rem; }
+.lib-structure { background: #fff; color: #334155; border: 1px solid var(--border); border-radius: var(--radius-md); min-height: 120px; }
+.lib-structure p { padding: var(--sp-3); }
+.lib-structure .mf { display: block; }
+/* Without hover the actions are always visible, so they get their own row instead of covering atoms. */
+@media (hover: none) { .lib-structure .mf { padding-top: 52px; } }
+.lib-structure .mf-art svg { display: block; width: 100%; height: auto; }
+
+.lib-diagram { width: 100%; height: auto; background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.lib-diagram text { fill: var(--text); font-size: 11px; }
+.lib-diagram path { fill: none; }
+.lib-axis { stroke: var(--text-muted); stroke-width: 1.5; }
+.lib-guide { stroke: var(--text-faint); stroke-width: 1; stroke-dasharray: 4 4; }
+.lib-guide.is-arrow { stroke-dasharray: none; }
+.lib-curve { stroke: var(--accent); stroke-width: 2.5; }
+.lib-curve.is-alt { stroke: var(--warn-400); }
+.lib-medium { fill: var(--accent-soft); }
+
+.concept-library { display: flex; flex-wrap: wrap; gap: var(--sp-2); }

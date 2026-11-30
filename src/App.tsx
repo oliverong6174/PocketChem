@@ -29,6 +29,10 @@ import { CounterpartExplorer, type CounterpartOriginal } from "./components/prop
 import type { CounterpartCandidate } from "./utils/aromaticCounterparts";
 import { molecularStructureKey } from "./utils/moleculeNameResolver";
 import { ConceptSearch } from "./components/shell/ConceptSearch";
+import { WorkspaceHiddenContext } from "./components/ui/moleculeOrigin";
+import type { LibraryView } from "./components/library/LibraryPage";
+import { libraryHash, parseLibraryHash, type LibraryRoute } from "./utils/library/route";
+import "./styles/library.css";
 import { NavigationContext } from "./navigation/NavigationContext";
 import { useIncomingMolecule } from "./components/ui/useIncomingMolecule";
 import { MolecularFigure } from "./components/ui/MolecularFigure";
@@ -125,6 +129,7 @@ import { SUBJECT_TOOLS, parseRoute, routeHash, type BiochemistryToolId, type Bio
   const ForcesPage = lazy(() => import("./components/physics/ForcesPage"));
   const EnergyPage = lazy(() => import("./components/physics/EnergyPage"));
   const CollisionsPage = lazy(() => import("./components/physics/CollisionsPage"));
+const LibraryPage = lazy(() => import("./components/library/LibraryPage"));
 const WavesPage = lazy(() => import("./components/physics/WavesPage"));
 const OpticsPage = lazy(() => import("./components/physics/OpticsPage"));
 const InterferencePage = lazy(() => import("./components/physics/InterferencePage"));
@@ -292,6 +297,13 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
     const [generalTool, setGeneralTool] = useState<SubjectToolId>(initialRoute && initialRoute.subject !== "organic" ? (initialRoute.toolId as SubjectToolId) : "gcOverview");
     const [activePage, setActivePage] = useState<AppPage>(initialRoute?.subject === "organic" ? (initialRoute.toolId as AppPage) : "analysis");
     const [analysisPanel, setAnalysisPanel] = useState<AnalysisPanel>("overview");
+    // The Library is shown over the current tool, which stays mounted (hidden) so nothing in it is lost.
+    const [library, setLibrary] = useState<LibraryRoute | null>(() => (typeof window === "undefined" ? null : parseLibraryHash(window.location.hash)));
+    const [libraryView, setLibraryView] = useState<LibraryView>({ query: "", subject: "all", category: "all" });
+    // Starting on a Library address, the tool behind it is not built until it is first shown.
+    const [workspaceShown, setWorkspaceShown] = useState(!library);
+    if (!library && !workspaceShown) setWorkspaceShown(true);
+    const workspaceScroll = useRef(0);
     const [reactionPathways, setReactionPathways] = useState<ReactionPathway[]>([]);
     const appShellRef = useRef<HTMLElement | null>(null);
     const switchRequestRef = useRef(0);
@@ -647,6 +659,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
         if (switchRequestRef.current === request) {
           // Leaving Properties unmounts its editor; the next visit gets a new one.
           if (page !== "analysis") setIsMainEditorReady(false);
+          setLibrary(null);
           setActivePage(page);
         }
       });
@@ -657,12 +670,14 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
       if (!options?.keepOpenRequest) setPendingOpen(null);
       const request = (switchRequestRef.current += 1);
       void runLeaveHooks().then(() => {
-        if (switchRequestRef.current === request) setGeneralTool(tool);
+        if (switchRequestRef.current !== request) return;
+        setLibrary(null);
+        setGeneralTool(tool);
       });
     };
 
     const switchSubject = (subject: SubjectId, options?: { keepOpenRequest?: boolean; tool?: SubjectToolId; page?: AppPage }) => {
-      if (subject === activeSubject && !options?.tool) return;
+      if (subject === activeSubject && !options?.tool) { setLibrary(null); return; }
       // The tool shown in a non-Organic subject: the requested one, else the one already open if it belongs to that subject, else its Overview.
       const subjectTools = SUBJECT_TOOLS[subject];
       const toolFor: SubjectToolId | undefined = options?.tool ?? (subjectTools.some((entry) => entry.id === generalTool) ? generalTool : (subjectTools[0]?.id as SubjectToolId | undefined));
@@ -674,6 +689,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
         if (subject !== "organic") setIsMainEditorReady(false);
         if (subject !== "organic" && toolFor) setGeneralTool(toolFor);
         if (subject === "organic" && options?.page) setActivePage(options.page);
+        setLibrary(null);
         setActiveSubject(subject);
       });
     };
@@ -715,6 +731,12 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
     const navRef = useRef<(route: { subject: SubjectId; toolId: string }) => void>(() => undefined);
     useEffect(() => {
       navRef.current = (route) => {
+        // Back from the Library to the tool still behind it: only show it again.
+        if (route.subject === activeSubject && route.toolId === (activeSubject === "organic" ? activePage : generalTool)) {
+          switchRequestRef.current += 1;
+          setLibrary(null);
+          return;
+        }
         if (route.subject !== activeSubject) {
           switchSubject(route.subject, route.subject === "organic" ? { page: route.toolId as AppPage } : { tool: route.toolId as SubjectToolId });
         } else if (route.subject === "organic") switchPage(route.toolId as AppPage);
@@ -722,15 +744,17 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
       };
     });
     useEffect(() => {
-      const hash = routeHash({ subject: activeSubject, toolId: activeSubject === "organic" ? activePage : generalTool });
+      const hash = library ? libraryHash(library) : routeHash({ subject: activeSubject, toolId: activeSubject === "organic" ? activePage : generalTool });
       if (window.location.hash !== hash) {
         if (routeFirstRef.current) window.history.replaceState(null, "", hash);
         else window.history.pushState(null, "", hash);
       }
       routeFirstRef.current = false;
-    }, [activeSubject, activePage, generalTool]);
+    }, [activeSubject, activePage, generalTool, library]);
     useEffect(() => {
       const onPop = () => {
+        const entry = parseLibraryHash(window.location.hash);
+        if (entry) { setLibrary(entry); return; }
         const route = parseRoute(window.location.hash);
         if (route) navRef.current(route);
       };
@@ -756,6 +780,18 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
     useEffect(() => { openDestinationRef.current = openDestination; });
     const navigation = useMemo(() => ({ openDestination: (destination: ConceptDestination) => openDestinationRef.current(destination), openSearch }), [openSearch]);
     useShortcut(SHORTCUTS.search, () => openSearch());
+
+    // ---- Library ---------------------------------------------------------------------------------
+    const openLibrary = (entryId: string | null = null) => {
+      if (!library) workspaceScroll.current = window.scrollY;
+      switchRequestRef.current += 1; // a tool switch still in progress must not close what was just opened
+      setLibrary({ entryId });
+    };
+    const libraryWasOpen = useRef(Boolean(library));
+    useEffect(() => {
+      if (!library && libraryWasOpen.current) window.scrollTo(0, workspaceScroll.current);
+      libraryWasOpen.current = Boolean(library);
+    }, [library]);
 
     // ---- Saved Analyses for Properties (Stage 8B-3B-2) ---------------------------------------------
     // "Save Analysis" copies the finished analysis (structure, groups, acid/base, resonance,
@@ -1674,7 +1710,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
     return () => cancelAnimationFrame(frame);
   }, [selectedConcept, selectedHybridization, selectedBondType, moleculeAnnotation]);
 
-  const cardKeys = activeSubject === "organic" && activePage === "analysis" && annotationCarouselItems.length > 1;
+  const cardKeys = !library && activeSubject === "organic" && activePage === "analysis" && annotationCarouselItems.length > 1;
   useShortcut(SHORTCUTS.previousCard, goToPreviousAnnotationCard, cardKeys);
   useShortcut(SHORTCUTS.nextCard, goToNextAnnotationCard, cardKeys);
 
@@ -1977,7 +2013,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
   };
 
   // Same conditions as the Undo and Redo buttons. Text fields and Ketcher keep their own Undo (see the registry).
-  const historyKeys = () => activeSubject === "organic" && activePage === "analysis";
+  const historyKeys = () => !library && activeSubject === "organic" && activePage === "analysis";
   const pressHistory = async (direction: "undo" | "redo") => {
     if (!isMainEditorReady || isAnalyzing || isOpening || propertiesHistory.getState().busy) return;
     await stepHistory(direction);
@@ -2057,7 +2093,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
     await analyzeMolecule();
   }
 
-  const incomingMolecule = useIncomingMolecule({ destination: "analysis", api: window.ketcher ?? null, ready: recovery !== null && activePage === "analysis" && isMainEditorReady && Boolean(window.ketcher), hasWork: Boolean(resultMeta), expectRestore: recovery?.kind === "restored", runOperation: (perform) => recordProperties("transfer", async () => {
+  const incomingMolecule = useIncomingMolecule({ destination: "analysis", api: window.ketcher ?? null, ready: !library && recovery !== null && activePage === "analysis" && isMainEditorReady && Boolean(window.ketcher), hasWork: Boolean(resultMeta), expectRestore: recovery?.kind === "restored", runOperation: (perform) => recordProperties("transfer", async () => {
     const done = await perform();
     if (done !== false) drawerHandleRef.current?.forgetSubmission();
     return done;
@@ -2067,7 +2103,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
 
   return (
     <NavigationContext.Provider value={navigation}>
-    <MoleculeOriginContext.Provider value={activeSubject === "organic" && activePage !== "saved" ? activePage : null}>
+    <MoleculeOriginContext.Provider value={!library && activeSubject === "organic" && activePage !== "saved" ? activePage : null}>
     <main className="app" ref={appShellRef}>
       {activeSubject === "organic" ? (
         <AppShell
@@ -2076,6 +2112,8 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
           onToolKeyDown={(event, id) => handlePageTabKeyDown(event, id as AppPage)}
           onOpenSearch={() => openSearch()}
           onSelectSubject={(id) => switchSubject(id)}
+          onOpenLibrary={() => openLibrary()}
+          libraryOpen={Boolean(library)}
         />
       ) : (
         <AppShell
@@ -2086,11 +2124,26 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
           onSelectTool={(id) => switchGeneralTool(id as SubjectToolId)}
           onToolKeyDown={(event, id) => handleGeneralTabKeyDown(event, id as SubjectToolId)}
           tools={SUBJECT_TOOLS[activeSubject]}
+          onOpenLibrary={() => openLibrary()}
+          libraryOpen={Boolean(library)}
         />
       )}
 
       <div id="main-content" tabIndex={-1} className="main-content">
-      {activeSubject === "biochemistry" ? (
+      {library ? (
+        <Suspense fallback={<div className="card page-loading" role="status"><span className="loading-spinner" aria-hidden="true" />Loading the Library…</div>}>
+          <LibraryPage
+            backLabel={SUBJECT_TOOLS[activeSubject].find((tool) => tool.id === (activeSubject === "organic" ? activePage : generalTool))?.label ?? "the workspace"}
+            onBack={() => setLibrary(null)}
+            onViewChange={setLibraryView}
+            route={library}
+            view={libraryView}
+          />
+        </Suspense>
+      ) : null}
+      <WorkspaceHiddenContext.Provider value={Boolean(library)}>
+      <div hidden={Boolean(library)}>
+      {!workspaceShown ? null : activeSubject === "biochemistry" ? (
         <section
           aria-labelledby={`page-tab-${generalTool}`}
           className="page-panel"
@@ -2784,9 +2837,11 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
           </Suspense>
         </section>
       )}
+      </div>
+      </WorkspaceHiddenContext.Provider>
     </div>
     </main>
-    <ConceptSearch initialQuery={searchState.query} onClose={closeSearch} onOpenDestination={openDestination} onOpenSaved={(analysis) => openSavedAnalysis(analysis)} open={searchState.open} />
+    <ConceptSearch initialQuery={searchState.query} onClose={closeSearch} onOpenDestination={openDestination} onOpenSaved={(analysis) => openSavedAnalysis(analysis)} onOpenLibrary={(entryId, query) => { if (!entryId) setLibraryView({ query, subject: "all", category: "all" }); openLibrary(entryId); }} open={searchState.open} />
     </MoleculeOriginContext.Provider>
     </NavigationContext.Provider>
   );

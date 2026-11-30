@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { KetcherApi } from "../MoleculeDrawer";
 import { ketHasStructureText } from "../../utils/persistence/ketIdentity";
 import {
@@ -9,6 +9,7 @@ import {
   type MoleculeDestinationId,
   type MoleculeTransfer,
 } from "../../utils/moleculeTransfer";
+import { WorkspaceHiddenContext } from "./moleculeOrigin";
 
 type Options = {
   destination: MoleculeDestinationId;
@@ -41,6 +42,7 @@ export function useIncomingMolecule({ destination, api, ready, hasWork = false, 
   const [message, setMessage] = useState<{ text: string; tone: "ok" | "warn" } | null>(null);
   const [busy, setBusy] = useState(false);
   const handled = useRef(0);
+  const hidden = useContext(WorkspaceHiddenContext);
   const latest = useRef({ api, hasWork, expectRestore, load, runOperation });
   useEffect(() => { latest.current = { api, hasWork, expectRestore, load, runOperation }; });
 
@@ -71,7 +73,7 @@ export function useIncomingMolecule({ destination, api, ready, hasWork = false, 
   }
 
   useEffect(() => {
-    if (!ready) return undefined;
+    if (!ready || hidden) return undefined;
     let cancelled = false;
     const check = async () => {
       const transfer = peekMoleculeTransfer(destination);
@@ -95,7 +97,7 @@ export function useIncomingMolecule({ destination, api, ready, hasWork = false, 
     const unsubscribe = subscribeMoleculeTransfer(() => void check());
     return () => { cancelled = true; unsubscribe(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, destination, api]);
+  }, [ready, hidden, destination, api]);
 
   // A notice about a finished transfer fades by itself.
   useEffect(() => {
