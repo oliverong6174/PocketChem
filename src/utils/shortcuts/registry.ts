@@ -6,6 +6,8 @@ import type { ShortcutDefinition } from "./definitions";
 
 export type KeyEventLike = {
   key: string;
+  /** Physical key, used only for Alt combinations. */
+  code?: string;
   ctrlKey: boolean;
   metaKey: boolean;
   shiftKey: boolean;
@@ -61,12 +63,15 @@ function matchesCombo(combo: string, event: KeyEventLike, isMac: boolean): boole
   const mod = parts.includes("mod");
   const ctrl = parts.includes("ctrl") || (mod && !isMac);
   const meta = parts.includes("meta") || (mod && isMac);
-  if (event.ctrlKey !== ctrl || event.metaKey !== meta || event.altKey) return false;
+  const alt = parts.includes("alt");
+  if (event.ctrlKey !== ctrl || event.metaKey !== meta || event.altKey !== alt) return false;
   if (!SHIFT_AGNOSTIC.has(name) && event.shiftKey !== parts.includes("shift")) return false;
   const key = event.key.toLowerCase();
   if (name === "plus") return key === "+" || key === "=";
   if (name === "minus") return key === "-" || key === "_";
-  return key === name;
+  if (key === name) return true;
+  // Option on macOS and non-Latin layouts change the character; a different Latin letter is a different shortcut.
+  return alt && !/^[a-z]$/.test(key) && event.code === `Key${name.toUpperCase()}`;
 }
 
 export function matchesShortcut(definition: ShortcutDefinition, event: KeyEventLike, isMac: boolean): boolean {
@@ -74,7 +79,7 @@ export function matchesShortcut(definition: ShortcutDefinition, event: KeyEventL
 }
 
 const KEY_LABELS: Record<string, string> = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓", Plus: "+ or =", Minus: "−", Escape: "Esc" };
-const MAC_MODIFIERS: Record<string, string> = { Ctrl: "⌃", Shift: "⇧", Mod: "⌘", Meta: "⌘" };
+const MAC_MODIFIERS: Record<string, string> = { Ctrl: "⌃", Alt: "⌥", Shift: "⇧", Mod: "⌘", Meta: "⌘" };
 
 export function shortcutLabels(definition: ShortcutDefinition, isMac: boolean): string[] {
   const combos = combosFor(definition, isMac);
@@ -84,7 +89,7 @@ export function shortcutLabels(definition: ShortcutDefinition, isMac: boolean): 
     const name = parts.pop() as string;
     const key = KEY_LABELS[name] ?? name;
     if (!isMac) return [...parts.map((part) => (part === "Mod" ? "Ctrl" : part)), key].join("+");
-    const order = ["Ctrl", "Shift", "Mod", "Meta"];
+    const order = ["Ctrl", "Alt", "Shift", "Mod", "Meta"];
     return parts.sort((a, b) => order.indexOf(a) - order.indexOf(b)).map((part) => MAC_MODIFIERS[part]).join("") + key;
   });
   // The accepted-but-not-advertised alternative for search (the other platform's modifier).
@@ -146,8 +151,9 @@ export class ShortcutRegistry {
     });
     if (!entry) return;
     if (this.isBlocked()) {
-      // Do nothing behind a dialog, and do not let the browser open its own Save or search instead.
-      if (event.ctrlKey || event.metaKey) event.preventDefault();
+      // Do nothing behind a dialog, and do not let the browser open its own Save or search instead. "?" is consumed
+      // too, or the structure editor's binding for it opens its help page in a new tab.
+      if (event.ctrlKey || event.metaKey || event.key === "?") event.preventDefault();
       return;
     }
     event.preventDefault();

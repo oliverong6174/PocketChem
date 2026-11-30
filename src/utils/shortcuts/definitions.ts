@@ -26,6 +26,8 @@ const define = <T extends Record<string, ShortcutDefinition>>(table: T): Record<
 export const SHORTCUTS = define({
   search: { id: "search", label: "Search concepts and tools", group: "General", combos: ["Mod+K", "Meta+K"], macCombos: ["Mod+K", "Ctrl+K"], inText: true, inEditor: true },
   reference: { id: "reference", label: "Keyboard shortcuts", group: "General", combos: ["?"] },
+  // Not Alt+Shift+B: Chromium uses it to focus the bookmarks bar.
+  report: { id: "report", label: "Report a problem", group: "General", combos: ["Alt+Shift+P"] },
   dismiss: { id: "dismiss", label: "Close the top dialog or menu", group: "General", combos: ["Escape"] },
   undo: { id: "undo", label: "Undo", group: "Molecular editing", combos: ["Mod+Z"], where: "Properties" },
   redo: { id: "redo", label: "Redo", group: "Molecular editing", combos: ["Mod+Y", "Mod+Shift+Z"], macCombos: ["Mod+Shift+Z"], where: "Properties" },

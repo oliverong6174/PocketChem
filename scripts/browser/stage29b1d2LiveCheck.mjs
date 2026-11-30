@@ -183,7 +183,7 @@ await s.run(async () => {
   await blur();
   await key('?', { modifiers: SHIFT }); await sleep(400);
   const ids = await ev(`[...document.querySelectorAll('[data-shortcut-id]')].map(e=>e.dataset.shortcutId)`);
-  check('Shift+? opens the reference with every shortcut', ids.length === 15 && (await ev(`[...document.querySelectorAll('.shortcut-groups h3')].map(h=>h.textContent).join('|')`)) === 'General|Molecular editing|Molecule viewer|Workspace actions', ids.join());
+  check('Shift+? opens the reference with every shortcut', ids.length === 16 && (await ev(`[...document.querySelectorAll('.shortcut-groups h3')].map(h=>h.textContent).join('|')`)) === 'General|Molecular editing|Molecule viewer|Workspace actions', ids.join());
   await shot('reference-light', { top: false });
   await key('Escape'); await sleep(300);
   check('Escape closes the reference', !(await exists('[data-testid=shortcut-reference]')));
