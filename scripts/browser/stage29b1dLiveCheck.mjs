@@ -33,7 +33,7 @@ async function load(name) {
 const smiles = () => ev('window.ketcher.getSmiles()');
 const identity = async () => ((await ev(`document.querySelector('[data-testid=pr-identity]')?.innerText??''`)) || '').replace(/\s+/g, ' ').trim();
 const form = () => ev(`document.querySelector('[data-testid=name-forms-current]')?.textContent??''`);
-const state = () => ev(`(()=>{const b=(n)=>document.querySelector('[data-testid=history-'+n+']');return {undo:b('undo')?.disabled?null:b('undo')?.title,redo:b('redo')?.disabled?null:b('redo')?.title};})()`);
+const state = () => ev(`(()=>{const b=(n)=>document.querySelector('[data-testid=history-'+n+']');const t=(n)=>b(n)?.disabled?null:b(n)?.title.replace(/ \\(.*\\)$/,'');return {undo:t('undo'),redo:t('redo')};})()`);
 const warning = () => ev(`document.querySelector('.properties-workspace')?.innerText.match(/nothing to redo|could not be (undone|redone)/)?.[0]??''`);
 async function step(direction, { analyzes = true } = {}) {
   await click(`[data-testid=history-${direction}]`, 900);

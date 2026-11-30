@@ -40,7 +40,7 @@ const heading = () => ev(`document.querySelector('[data-testid=pr-identity] .pr-
 /** The displayed Stereocenters tile and sentence. */
 const stereo = () => ev(`(()=>{const tile=[...document.querySelectorAll('[data-testid=pr-tile]')].find(t=>/^Stereocenters/i.test(t.innerText));const line=[...document.querySelectorAll('.pr-line,.pr-none')].find(p=>/stereocenter/i.test(p.textContent));return {tile:tile?.querySelector('.pr-tile-value')?.textContent??null,line:line?.textContent??''};})()`);
 const descriptors = (line) => [...line.matchAll(/atom \d+: ([RS])/g)].map((m) => m[1]).sort().join('');
-const undoState = () => ev(`(()=>{const b=(n)=>document.querySelector('[data-testid=history-'+n+']');return {undo:b('undo')?.disabled?null:b('undo')?.title,redo:b('redo')?.disabled?null:b('redo')?.title};})()`);
+const undoState = () => ev(`(()=>{const b=(n)=>document.querySelector('[data-testid=history-'+n+']');const t=(n)=>b(n)?.disabled?null:b(n)?.title.replace(/ \\(.*\\)$/,'');return {undo:t('undo'),redo:t('redo')};})()`);
 async function step(direction) {
   await click(`[data-testid=history-${direction}]`, 900);
   await analyzed(direction);
