@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { KetcherApi } from "../MoleculeDrawer";
 import { ketHasStructureText } from "../../utils/persistence/ketIdentity";
 import {
@@ -9,6 +9,7 @@ import {
   type MoleculeDestinationId,
   type MoleculeTransfer,
 } from "../../utils/moleculeTransfer";
+import { WorkspaceHiddenContext } from "./moleculeOrigin";
 
 type Options = {
   destination: MoleculeDestinationId;
@@ -22,6 +23,8 @@ type Options = {
   expectRestore?: boolean;
   /** Custom loader for pages that do not use the editor (Conformations). Return false to report failure. */
   load?: (transfer: MoleculeTransfer) => Promise<boolean> | boolean;
+  /** Wraps the replacement in the page's Undo history. */
+  runOperation?: (perform: () => Promise<boolean>) => Promise<unknown>;
 };
 
 const labelOf = (id: MoleculeDestinationId | null) => MOLECULE_DESTINATIONS.find((entry) => entry.id === id)?.label ?? "another workspace";
@@ -34,24 +37,29 @@ async function editorHasStructure(api: KetcherApi): Promise<boolean> {
  * Receives a molecule sent from another workspace. An empty editor takes it at once; an editor that holds a drawing, or a page that
  * holds results, asks first and keeps everything if the user cancels. Returns the banner to render at the top of the page.
  */
-export function useIncomingMolecule({ destination, api, ready, hasWork = false, expectRestore = false, load }: Options): ReactNode {
+export function useIncomingMolecule({ destination, api, ready, hasWork = false, expectRestore = false, load, runOperation }: Options): ReactNode {
   const [pending, setPending] = useState<MoleculeTransfer | null>(null);
   const [message, setMessage] = useState<{ text: string; tone: "ok" | "warn" } | null>(null);
   const [busy, setBusy] = useState(false);
   const handled = useRef(0);
-  const latest = useRef({ api, hasWork, expectRestore, load });
-  useEffect(() => { latest.current = { api, hasWork, expectRestore, load }; });
+  const hidden = useContext(WorkspaceHiddenContext);
+  const latest = useRef({ api, hasWork, expectRestore, load, runOperation });
+  useEffect(() => { latest.current = { api, hasWork, expectRestore, load, runOperation }; });
 
   async function apply(transfer: MoleculeTransfer) {
     setBusy(true);
     try {
-      const { api: editor, load: loader } = latest.current;
-      let ok: boolean;
-      if (loader) ok = await loader(transfer);
-      else if (editor) {
-        await editor.setMolecule(transfer.molfile, { needZoom: true });
-        ok = ketHasStructureText(await editor.getKet());
-      } else ok = false;
+      const { api: editor, load: loader, runOperation: run } = latest.current;
+      let ok = false;
+      const perform = async () => {
+        if (loader) ok = await loader(transfer);
+        else if (editor) {
+          await editor.setMolecule(transfer.molfile, { needZoom: true });
+          ok = ketHasStructureText(await editor.getKet());
+        }
+        return ok;
+      };
+      await (run ? run(perform) : perform());
       setMessage(ok
         ? { text: `${transfer.label ?? "The molecule"} was opened here${transfer.from ? ` from ${labelOf(transfer.from)}` : ""}.`, tone: "ok" }
         : { text: "The molecule could not be loaded. Nothing was changed.", tone: "warn" });
@@ -65,7 +73,7 @@ export function useIncomingMolecule({ destination, api, ready, hasWork = false, 
   }
 
   useEffect(() => {
-    if (!ready) return undefined;
+    if (!ready || hidden) return undefined;
     let cancelled = false;
     const check = async () => {
       const transfer = peekMoleculeTransfer(destination);
@@ -89,7 +97,7 @@ export function useIncomingMolecule({ destination, api, ready, hasWork = false, 
     const unsubscribe = subscribeMoleculeTransfer(() => void check());
     return () => { cancelled = true; unsubscribe(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, destination, api]);
+  }, [ready, hidden, destination, api]);
 
   // A notice about a finished transfer fades by itself.
   useEffect(() => {

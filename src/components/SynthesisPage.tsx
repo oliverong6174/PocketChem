@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { MolecularFigure } from "./ui/MolecularFigure";
 import { componentSource } from "../utils/moleculeTransfer";
 import MoleculeDrawer, { type KetcherApi } from "./MoleculeDrawer";
+import { saveHint } from "./shortcuts/useShortcuts";
 import { rendererForReactionDisplay } from "./reactionProductRenderer";
 import {
   analyzeFunctionalGroupHierarchy,
@@ -35,7 +36,7 @@ import WorkspaceNotice, { type WorkspaceNoticeItem } from "./WorkspaceNotice";
 import { ToolHeader } from "./ui/primitives";
 import { DebouncedTask } from "../utils/persistence/debouncedTask";
 import { useWorkspacePersistence } from "../utils/persistence/useWorkspacePersistence";
-import { ketHasStructureText, ketIdentityKey } from "../utils/persistence/ketIdentity";
+import { identityKeyMatches, ketHasStructureText, ketIdentityKey } from "../utils/persistence/ketIdentity";
 import {
   SYNTHESIS_ENGINE_VERSION,
   describeSynthesisAnalysis,
@@ -596,7 +597,7 @@ export default function SynthesisPage({ openRequest = null, onOpenHandled }: Syn
       const expected = which === "reactant" ? snapshotRef.current.reactantKey : snapshotRef.current.targetKey;
       const actual = await ketIdentityKey(await api.getKet());
       if (!stillWanted()) return;
-      if (expected && actual !== expected) throw new Error("The restored structure does not match the saved one.");
+      if (expected && !identityKeyMatches(actual, expected)) throw new Error("The restored structure does not match the saved one.");
     } catch (restoreError) {
       console.warn("[PocketChem:Synthesis] Could not restore a saved structure.", restoreError);
       if (persistence.isCurrent(token)) {
@@ -1583,7 +1584,8 @@ export default function SynthesisPage({ openRequest = null, onOpenHandled }: Syn
                 setSaveMessage(null);
                 setSaveForm({ name: defaultAnalysisName() });
               }}
-              title={resultMeta ? "Keep this analysis in Saved analyses" : "Run a search first"}
+              data-shortcut="save"
+              title={resultMeta ? saveHint("Keep this analysis in Saved analyses") : "Run a search first"}
               type="button"
             >
               Save Analysis

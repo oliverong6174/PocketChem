@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
+import { SHORTCUTS } from "../../utils/shortcuts/definitions";
 import { svgIntrinsicSize } from "../../utils/svgSize";
+import { matches } from "../shortcuts/useShortcuts";
 import { Icon } from "./Icon";
 import { useDialog } from "./useDialog";
 
@@ -10,13 +12,14 @@ const STEP = 1.25;
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
-export type MoleculeViewerProps = { svg: string; title: string; onClose: () => void; toolbar?: React.ReactNode };
+export type MoleculeViewerProps = { svg: string; title: string; onClose: () => void; toolbar?: React.ReactNode; /** Copies the structure and returns what happened. */ onCopy?: () => Promise<string> };
 
 /**
  * A full-window viewer for a molecular SVG. The SVG is the exact depiction that was on the page (highlights, wedges, charges,
  * labels), re-laid-out at a larger size: it is resized, never rasterised, so it stays sharp at any zoom.
  */
-export function MoleculeViewer({ svg, title, onClose, toolbar }: MoleculeViewerProps) {
+export function MoleculeViewer({ svg, title, onClose, toolbar, onCopy }: MoleculeViewerProps) {
+  const [copied, setCopied] = useState("");
   const dialogRef = useDialog<HTMLDivElement>(true, onClose);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const { width: naturalWidth, height: naturalHeight } = useMemo(() => svgIntrinsicSize(svg), [svg]);
@@ -107,44 +110,48 @@ export function MoleculeViewer({ svg, title, onClose, toolbar }: MoleculeViewerP
     else if (pointers.current.size === 1) { /* continue the drag from the remaining finger */ }
   };
 
+  // Anywhere in the viewer. Combinations with Ctrl, Command or Alt stay with the browser, so its zoom still works.
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    // Plain keys stop here: the structure library listens on document and would act on them behind the viewer.
+    if (!event.ctrlKey && !event.metaKey) event.stopPropagation();
     const move = 40;
-    switch (event.key) {
-      case "+": case "=": zoomTo(zoom * STEP); break;
-      case "-": case "_": zoomTo(zoom / STEP); break;
-      case "0": fit(); break;
-      case "1": actualSize(); break;
-      case "ArrowLeft": setPan((p) => ({ ...p, x: p.x + move })); break;
-      case "ArrowRight": setPan((p) => ({ ...p, x: p.x - move })); break;
-      case "ArrowUp": setPan((p) => ({ ...p, y: p.y + move })); break;
-      case "ArrowDown": setPan((p) => ({ ...p, y: p.y - move })); break;
-      default: return;
-    }
+    if (matches(SHORTCUTS.zoomIn, event)) zoomTo(zoom * STEP);
+    else if (matches(SHORTCUTS.zoomOut, event)) zoomTo(zoom / STEP);
+    else if (matches(SHORTCUTS.fit, event)) fit();
+    else if (matches(SHORTCUTS.actualSize, event)) actualSize();
+    else if (matches(SHORTCUTS.pan, event)) {
+      const dx = event.key === "ArrowLeft" ? move : event.key === "ArrowRight" ? -move : 0;
+      const dy = event.key === "ArrowUp" ? move : event.key === "ArrowDown" ? -move : 0;
+      setPan((p) => ({ x: p.x + dx, y: p.y + dy }));
+    } else if (onCopy && !event.repeat && matches(SHORTCUTS.copy, event) && (window.getSelection()?.isCollapsed ?? true)) {
+      void onCopy().then(setCopied);
+    } else return;
     event.preventDefault();
   };
 
   const percent = Math.round(fitScale * zoom * 100);
   const node = (
     <div className="mv-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div aria-label={`${title}, enlarged`} aria-modal="true" className="mv-dialog" data-testid="molecule-viewer" ref={dialogRef} role="dialog">
+      <div aria-label={`${title}, enlarged`} aria-modal="true" className="mv-dialog" data-testid="molecule-viewer" ref={dialogRef} role="dialog" onKeyDown={onKeyDown}>
         <div className="mv-bar">
           <span className="mv-title" title={title}>{title}</span>
           <div className="mv-tools" role="toolbar" aria-label="View controls">
-            <button aria-label="Zoom out" className="mv-btn" data-testid="mv-zoom-out" onClick={() => zoomTo(zoom / STEP)} title="Zoom out (-)" type="button"><Icon name="zoomOut" /></button>
+            <button aria-label="Zoom out" className="mv-btn" data-testid="mv-zoom-out" onClick={() => zoomTo(zoom / STEP)} title="Zoom out (−)" type="button"><Icon name="zoomOut" /></button>
             <output aria-live="off" className="mv-zoom" data-testid="mv-zoom">{percent}%</output>
             <button aria-label="Zoom in" className="mv-btn" data-testid="mv-zoom-in" onClick={() => zoomTo(zoom * STEP)} title="Zoom in (+)" type="button"><Icon name="zoomIn" /></button>
-            <button aria-label="Fit molecule to view" className="mv-btn" data-testid="mv-fit" onClick={fit} title="Fit to view (0)" type="button"><Icon name="fit" /></button>
+            <button aria-label="Fit molecule to view" className="mv-btn" data-testid="mv-fit" onClick={fit} title="Fit to view (F or 0)" type="button"><Icon name="fit" /></button>
             <button className="mv-btn mv-text" data-testid="mv-reset" onClick={actualSize} title="Actual size (1)" type="button">100%</button>
             {toolbar}
           </div>
+          <span className="mv-note" data-testid="mv-note" role="status">{copied}</span>
           <button aria-label="Close" className="mv-btn mv-close" data-autofocus data-testid="mv-close" onClick={onClose} title="Close (Esc)" type="button"><Icon name="close" /></button>
         </div>
         <div
-          aria-label="Molecule. Drag to pan, scroll or pinch to zoom, arrow keys to move, plus and minus to zoom, 0 to fit."
+          aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown + - F 0 1"
+          aria-label="Molecule view"
           className={`mv-stage${dragging ? " is-dragging" : ""}`}
           data-testid="mv-stage"
           onDoubleClick={() => (zoom === 1 ? zoomTo(2.5) : fit())}
-          onKeyDown={onKeyDown}
           onPointerCancel={onPointerEnd}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}

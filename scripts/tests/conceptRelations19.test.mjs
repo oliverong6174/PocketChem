@@ -163,7 +163,7 @@ describe("wiring", () => {
     assert.match(app, /<ConceptSearch/);
     assert.match(app, /switchPage\(destination\.toolId as AppPage\)/);
     assert.match(app, /switchGeneralTool\(destination\.toolId as SubjectToolId\)/);
-    assert.match(app, /event\.ctrlKey \|\| event\.metaKey/);
+    assert.match(app, /useShortcut\(SHORTCUTS\.search/);
     assert.equal((app.match(/onOpenSearch=/g) ?? []).length, 2, "both shell variants expose the search button");
   });
   test("pages with relations render the panel for their own tool", () => {

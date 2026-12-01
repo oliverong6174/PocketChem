@@ -4,6 +4,7 @@ import { getAppAnalysisLibrary, OPENABLE_ANALYSIS_PAGES } from "../../utils/pers
 import type { SavedAnalysisSummary } from "../../utils/persistence/analysisLibrary";
 import { searchConcepts, suggestedQueries, type ResultKind, type SavedItem, type SearchResult } from "../../utils/concepts/search";
 import type { ConceptDestination } from "../../utils/concepts/conceptIndex";
+import { CONCEPT_OVERLAY } from "../../utils/library/conceptOverlay";
 import { Icon } from "../ui/Icon";
 import { useDialog } from "../ui/useDialog";
 
@@ -13,6 +14,8 @@ interface Props {
   onClose: () => void;
   onOpenDestination: (destination: ConceptDestination) => void;
   onOpenSaved: (analysis: SavedAnalysisSummary) => void;
+  /** Opens a Library entry, or (entryId null) the Library searching for the query. */
+  onOpenLibrary: (entryId: string | null, query: string) => void;
 }
 
 const KIND_LABEL: Record<ResultKind, string> = { concept: "Concept", tool: "Tool", saved: "Saved analysis" };
@@ -33,7 +36,7 @@ export function ConceptSearch(props: Props) {
   return props.open ? <ConceptSearchDialog {...props} /> : null;
 }
 
-function ConceptSearchDialog({ initialQuery = "", onClose, onOpenDestination, onOpenSaved }: Props) {
+function ConceptSearchDialog({ initialQuery = "", onClose, onOpenDestination, onOpenSaved, onOpenLibrary }: Props) {
   const dialogRef = useDialog<HTMLDivElement>(true, onClose);
   const [query, setQuery] = useState(initialQuery);
   const [subject, setSubject] = useState<SubjectId | "all">("all");
@@ -86,6 +89,9 @@ function ConceptSearchDialog({ initialQuery = "", onClose, onOpenDestination, on
   };
 
   const trimmed = query.trim();
+  const activeResult = results[safeActive];
+  const libraryId = activeResult?.conceptId && activeResult.conceptId in CONCEPT_OVERLAY ? activeResult.conceptId : null;
+  const openLibrary = (entryId: string | null) => { onClose(); onOpenLibrary(entryId, trimmed); };
   return (
     <div className="dialog-scrim concept-scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div aria-label="Search PocketChem" aria-modal="true" className="dialog concept-search" ref={dialogRef} role="dialog">
@@ -175,6 +181,12 @@ function ConceptSearchDialog({ initialQuery = "", onClose, onOpenDestination, on
             )}
           </div>
         )}
+        {trimmed ? (
+          <div className="concept-library">
+            {libraryId ? <button className="secondary-button" data-testid="concept-read-library" onClick={() => openLibrary(libraryId)} type="button">Read “{activeResult.title}” in the Library</button> : null}
+            <button className="secondary-button" data-testid="concept-search-library" onClick={() => openLibrary(null)} type="button">Search the Library for “{trimmed}”</button>
+          </div>
+        ) : null}
         <p className="concept-foot">
           <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>Enter</kbd> open, <kbd>Esc</kbd> close
         </p>

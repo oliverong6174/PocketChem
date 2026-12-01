@@ -14,6 +14,8 @@ export const CTRL = 2, SHIFT = 8;
 export async function session({ port, debugPort, outDir }) {
   const out = path.join(root, 'node_modules/.cache', outDir);
   fs.mkdirSync(out, { recursive: true });
+  // Screenshots are overwritten by name; a previous run's failure shot or results must not read as this run's.
+  for (const stale of ['failure.png', 'results.json']) fs.rmSync(path.join(out, stale), { force: true });
   const { cdp, url, stop } = await startBrowser({ port, debugPort });
   const results = [], shots = [], notes = [];
   const ev = (s) => cdp.evaluate(s);

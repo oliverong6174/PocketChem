@@ -1,3 +1,4 @@
+import type { StereoStatus } from "./stereoStatus";
 import type { ParentDescriptor, ParsedMol } from "./types";
 
 export type StereoDescriptorKind = "tetrahedral" | "double-bond";
@@ -197,6 +198,19 @@ export function analyzeStereoNomenclature(
     prefix: buildStereoPrefix(unique, limitations),
     limitations,
   };
+}
+
+/**
+ * The prefix for a drawing with racemic or relative groups. "rac-" and "rel-" keep the descriptors of
+ * several centres, which still state their relationship (IUPAC P-93.1); a lone centre's descriptor
+ * would say nothing but an absolute configuration, so it is dropped. Double-bond geometry is unaffected.
+ */
+export function groupedStereoPrefix(stereo: StereoNomenclatureResult, kind: StereoStatus["kind"]): string | null {
+  const centres = stereo.descriptors.filter((descriptor) => descriptor.kind === "tetrahedral").length;
+  const kept = kind !== "mixed" && centres > 1 ? stereo.descriptors : stereo.descriptors.filter((descriptor) => descriptor.kind === "double-bond");
+  const block = buildStereoPrefix(kept, []) ?? "";
+  if (kind === "mixed") return block || null;
+  return `${kind === "racemic" ? "rac" : "rel"}-${block}`;
 }
 
 export function applyStereoPrefix(baseName: string, prefix: string | null): string {

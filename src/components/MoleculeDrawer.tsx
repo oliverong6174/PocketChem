@@ -13,6 +13,7 @@ import { type MoleculeNameResolution } from "../utils/moleculeNameResolver";
 import NameVariantChooser from "./NameVariantChooser";
 import { inputFromNameResolution, loadInputIntoEditor, MoleculeInputError, resolveMoleculeInput } from "../utils/moleculeInput";
 import { extractKetMolecules, type KetDocument } from "../utils/ketcherKet";
+import { restoredFieldText } from "../utils/history/nameField";
 
 const KetcherEditor = lazy(() => import("./KetcherEditor"));
 const IsolatedKetcherEditor = lazy(() => import("./IsolatedKetcherEditor"));
@@ -85,6 +86,21 @@ type MoleculeDrawerProps = {
    * this to know the content changed.
    */
   onStructureLoaded?: () => void;
+  /** Wraps each name or form load in the page's Undo history. */
+  runOperation?: (label: string, perform: () => Promise<void>) => Promise<unknown>;
+  /** Receives the handle a page needs to capture and restore this drawer for Undo. */
+  registerHandle?: (handle: MoleculeDrawerHandle | null) => void;
+};
+
+export type MoleculeDrawerHandle = {
+  /** The loaded name's form choice, kept with a history entry. */
+  selection: () => DrawerSelection | null;
+  /** The typed name or SMILES that produced the current drawing; "" when it came from anything else. */
+  submitted: () => string;
+  /** The drawing was replaced by something other than the name field. */
+  forgetSubmission: () => void;
+  /** Runs a programmatic editor write without treating it as a user edit, then shows `selection` and `submitted`. */
+  replace: (write: () => Promise<boolean>, selection: DrawerSelection | null, submitted: string) => Promise<boolean>;
 };
 
 type ErrorBoundaryProps = {
@@ -187,7 +203,7 @@ const installKetcherScrollLock = () => {
   };
 };
 
-type FormGroup = {
+export type DrawerSelection = {
   action: "add" | "replace";
   processAfterApply: boolean;
   forms: MoleculeNameResolution[];
@@ -207,6 +223,8 @@ function MoleculeDrawer({
   isolateEditor = false,
   maxComponents,
   onStructureLoaded,
+  runOperation,
+  registerHandle,
 }: MoleculeDrawerProps) {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -217,10 +235,19 @@ function MoleculeDrawer({
   const [nameMessageKind, setNameMessageKind] = useState<"success" | "error" | "info">("info");
   const [hasStructure, setHasStructure] = useState(false);
   // The forms of the name last loaded. `base` is the drawing before an Add, so another form replaces only that molecule.
-  const [formGroup, setFormGroup] = useState<FormGroup | null>(null);
+  const [formGroup, setFormGroup] = useState<DrawerSelection | null>(null);
+  const formGroupRef = useRef<DrawerSelection | null>(null);
+  // The text behind the current drawing, and the text the field was last known to have submitted.
+  const drawingQueryRef = useRef("");
+  const fieldQueryRef = useRef("");
   const apiRef = useRef<KetcherApi | null>(null);
   const structureCheckVersionRef = useRef(0);
   const suppressEditorChangeRef = useRef(false);
+
+  const updateFormGroup = useCallback((next: DrawerSelection | null) => {
+    formGroupRef.current = next;
+    setFormGroup(next);
+  }, []);
 
   useEffect(() => {
     return installKetcherScrollLock();
@@ -233,13 +260,15 @@ function MoleculeDrawer({
     structureCheckVersionRef.current += 1;
     suppressEditorChangeRef.current = false;
     setNameQuery("");
+    drawingQueryRef.current = "";
+    fieldQueryRef.current = "";
     setIsResolvingName(false);
     setNameMessage(null);
     setNameMessageKind("info");
     setHasStructure(false);
     setNameChoices(null);
-    setFormGroup(null);
-  }, [resetVersion]);
+    updateFormGroup(null);
+  }, [resetVersion, updateFormGroup]);
 
   useEffect(() => {
     return () => {
@@ -306,10 +335,41 @@ function MoleculeDrawer({
       // A loader status describes a past import, not the identity of an edited drawing.
       setNameMessage(null);
       // The drawing is no longer just that molecule: switching forms would discard the user's edit.
-      setFormGroup(null);
+      updateFormGroup(null);
+      drawingQueryRef.current = "";
       onChange?.();
     }
-  }, [onChange, refreshHasStructure]);
+  }, [onChange, refreshHasStructure, updateFormGroup]);
+
+  useEffect(() => {
+    registerHandle?.({
+      selection: () => formGroupRef.current,
+      submitted: () => drawingQueryRef.current,
+      forgetSubmission: () => { drawingQueryRef.current = ""; },
+      replace: async (write, selection, submitted) => {
+        suppressEditorChangeRef.current = true;
+        try {
+          const written = await write();
+          if (written) {
+            updateFormGroup(selection);
+            const lastSubmitted = fieldQueryRef.current;
+            setNameQuery((current) => restoredFieldText(current, lastSubmitted, submitted));
+            drawingQueryRef.current = submitted;
+            fieldQueryRef.current = submitted;
+            setNameChoices(null);
+            setNameMessage(null);
+          }
+          return written;
+        } finally {
+          window.setTimeout(() => {
+            suppressEditorChangeRef.current = false;
+            void refreshHasStructure();
+          }, 0);
+        }
+      },
+    });
+    return () => registerHandle?.(null);
+  }, [registerHandle, refreshHasStructure, updateFormGroup]);
 
   const waitForReadableStructure = useCallback(async (api: KetcherApi) => {
     // setMolecule/addFragment resolve after import, but Ketcher's serialized
@@ -368,7 +428,7 @@ function MoleculeDrawer({
     action: "add" | "replace",
     processAfterApply = false,
     chosen?: MoleculeNameResolution,
-    switching?: FormGroup,
+    switching?: DrawerSelection,
   ) => {
     const api = apiRef.current;
     if (!api || isResolvingName) return;
@@ -397,34 +457,41 @@ function MoleculeDrawer({
         ? await inputFromNameResolution(chosen, { maxComponents })
         : await resolveMoleculeInput(query, { maxComponents });
 
-      // Invalidate any previously imported identity before changing Ketcher.
-      // Suppress the editor's own change event during this programmatic import;
-      // onNameStructureApplied below installs the new authoritative resolution
-      // after the imported graph is readable.
-      onChange?.();
-      suppressEditorChangeRef.current = true;
-      setFormGroup(null);
+      const load = async () => {
+        // Invalidate any previously imported identity before changing Ketcher.
+        // Suppress the editor's own change event during this programmatic import;
+        // onNameStructureApplied below installs the new authoritative resolution
+        // after the imported graph is readable.
+        onChange?.();
+        suppressEditorChangeRef.current = true;
+        updateFormGroup(null);
 
-      let base = switching?.base ?? null;
-      if (action === "add") {
-        if (switching?.base) await api.setMolecule(switching.base);
-        else base = await api.getKet();
-      }
-      await loadInputIntoEditor(api, input, action);
+        let base = switching?.base ?? null;
+        if (action === "add") {
+          if (switching?.base) await api.setMolecule(switching.base);
+          else base = await api.getKet();
+        }
+        await loadInputIntoEditor(api, input, action);
 
-      await waitForReadableStructure(api);
-      setHasStructure(true);
-      onStructureLoaded?.();
+        await waitForReadableStructure(api);
+        setHasStructure(true);
+        // A form switch keeps the original search text, whatever has been typed since.
+        if (!switching) fieldQueryRef.current = query;
+        drawingQueryRef.current = switching ? fieldQueryRef.current : query;
+        onStructureLoaded?.();
+
+        // Only a database name carries an identity to install; a SMILES is just a structure.
+        if (input.nameResolution) onNameStructureApplied?.(input.nameResolution, action);
+        const forms = switching?.forms ?? input.nameResolution?.forms;
+        if (forms && input.nameResolution) updateFormGroup({ action, processAfterApply, forms, current: input.nameResolution, base });
+        window.setTimeout(() => {
+          suppressEditorChangeRef.current = false;
+        }, 0);
+      };
+      if (runOperation) await runOperation(switching ? "form change" : action === "add" ? "added molecule" : "molecule load", load);
+      else await load();
       const resolvedLabel = input.label;
       const noteSuffix = input.notes.length > 0 ? `, ${input.notes.join(" ")}` : "";
-
-      // Only a database name carries an identity to install; a SMILES is just a structure.
-      if (input.nameResolution) onNameStructureApplied?.(input.nameResolution, action);
-      const forms = switching?.forms ?? input.nameResolution?.forms;
-      if (forms && input.nameResolution) setFormGroup({ action, processAfterApply, forms, current: input.nameResolution, base });
-      window.setTimeout(() => {
-        suppressEditorChangeRef.current = false;
-      }, 0);
 
       if (processAfterApply && onNameSubmitProcess) {
         setNameMessageKind("info");
@@ -463,6 +530,8 @@ function MoleculeDrawer({
     onNameStructureApplied,
     onNameSubmitProcess,
     onStructureLoaded,
+    runOperation,
+    updateFormGroup,
     waitForReadableStructure,
   ]);
 

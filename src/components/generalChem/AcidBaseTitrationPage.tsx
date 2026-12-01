@@ -3,6 +3,7 @@ import { RelatedConcepts } from "../ui/RelatedConcepts";
 import { NumberField } from "./shared";
 import "../../styles/generalChem.css";
 import { ReplaceWorkspacePrompt, SaveAnalysisForm } from "../SavedAnalysisControls";
+import { saveHint } from "../shortcuts/useShortcuts";
 import WorkspaceNotice, { type WorkspaceNoticeItem } from "../WorkspaceNotice";
 import { LineChart } from "../ui/LineChart";
 import { LearningModeSwitch, type LearningMode } from "../ui/LearningModeSwitch";
@@ -269,7 +270,7 @@ export default function AcidBaseTitrationPage({ openRequest = null, onOpenHandle
         />
         <LearningModeSwitch mode={mode} modes={["explore", "practice"]} onChange={setMode} />
         <div className="gc-toolbar-actions">
-          <button className="secondary-button" disabled={!liveResults} onClick={() => { setSaveMessage(null); setSaveForm({ name: defaultName() }); }} type="button">Save Analysis</button>
+          <button data-shortcut="save" title={saveHint("Save analysis")} className="secondary-button" disabled={!liveResults} onClick={() => { setSaveMessage(null); setSaveForm({ name: defaultName() }); }} type="button">Save Analysis</button>
         </div>
       </div>
       {saveForm && (

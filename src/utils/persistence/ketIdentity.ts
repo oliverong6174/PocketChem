@@ -6,6 +6,7 @@
  */
 import { extractKetMolecules, ketMoleculeToV3000, type KetDocument } from "../ketcherKet";
 import { getRDKit } from "../rdkit";
+import { cxStereoGroups } from "../v2000Molblock";
 
 export function ketHasStructureText(ket: string | null | undefined): boolean {
   if (!ket) return false;
@@ -16,7 +17,14 @@ export function ketHasStructureText(ket: string | null | undefined): boolean {
   }
 }
 
-/** Canonical isomeric SMILES of every disconnected molecule, sorted and joined with ".". */
+/** A restored drawing against its saved key. Keys saved before stereo groups were recorded have none to compare. */
+export function identityKeyMatches(actual: string | null, saved: string): boolean {
+  if (actual === saved) return true;
+  if (actual === null || saved.includes(" |")) return false;
+  return actual.replace(/ \|[^|]*\|/g, "").split(".").sort().join(".") === saved;
+}
+
+/** Canonical isomeric SMILES of every disconnected molecule, sorted and joined with "."; racemic and relative groups follow their molecule. */
 export async function ketIdentityKey(ket: string | null | undefined): Promise<string | null> {
   if (!ket) return null;
   let molecules;
@@ -37,7 +45,10 @@ export async function ketIdentityKey(ket: string | null | undefined): Promise<st
       try {
         const smiles = mol.get_smiles?.();
         if (typeof smiles !== "string" || !smiles.trim()) return null;
-        parts.push(...smiles.trim().split(".").filter(Boolean));
+        // SMILES cannot say "racemic" or "relative"; without the groups, changing only them would look like no change.
+        const groups = cxStereoGroups(mol);
+        if (groups) parts.push(`${smiles.trim()} |${groups}|`);
+        else parts.push(...smiles.trim().split(".").filter(Boolean));
       } finally {
         mol.delete?.();
       }

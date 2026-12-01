@@ -13,6 +13,7 @@ import { NAMED_PREFERENCES, SUGAR_PREFERENCES, type NamedPreference } from "./pr
 import { restoreAromaticNH } from "./aromaticNH";
 import { toPlainChemicalName } from "./chemicalNameText";
 import { getRDKit } from "./rdkit";
+import { readStereoStatus } from "./nomenclature/stereoStatus";
 
 export type MoleculeNameResolution = {
   sourceId?: string;
@@ -372,6 +373,9 @@ export async function resolveStructureIdentity(structure: string, identity: Mole
   if (!resolution) return identity;
   const [current, original] = await Promise.all([molecularStructureKey(structure), molecularStructureKey(resolution.smiles)]);
   if (!current || current !== original) return identity;
+  // The key above ignores stereo groups. A racemic or relative drawing keeps a database name only when the entry means the same.
+  const drawn = identity.nomenclature.stereoStatus?.kind;
+  if (drawn && (drawn === "mixed" || readStereoStatus(await getRDKit(), [resolution.smiles])?.kind !== drawn)) return identity;
   return applyResolvedNameToIdentity(identity, resolution);
 }
 

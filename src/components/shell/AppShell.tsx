@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ORGANIC_TOOLS, SUBJECTS, TOOL_GROUPS, type SubjectDef, type SubjectId, type ToolDef } from "../../navigation/subjects";
 import { useTheme } from "../../theme/useTheme";
+import { SHORTCUTS } from "../../utils/shortcuts/definitions";
+import { ShortcutReference } from "../shortcuts/ShortcutReference";
+import { shortcutLabel, useSaveShortcut, useShortcut } from "../shortcuts/useShortcuts";
 import { Icon } from "../ui/Icon";
 import { useDialog } from "../ui/useDialog";
+import { BugReportDialog } from "./BugReportDialog";
 import { PlannedSubjectDialog } from "./PlannedSubjectDialog";
 import { SubjectPicker } from "./SubjectPicker";
 import { ThemeToggle } from "./ThemeToggle";
@@ -17,6 +21,10 @@ interface Props {
   onSelectSubject?: (id: SubjectId) => void;
   /** Opens the global concept search (Ctrl/Cmd+K does the same). */
   onOpenSearch?: () => void;
+  /** Opens the Library (shared by every subject). */
+  onOpenLibrary?: () => void;
+  /** The Library is showing, so no tool of the subject is the current page. */
+  libraryOpen?: boolean;
 }
 
 function BrandMark() {
@@ -35,7 +43,7 @@ function BrandMark() {
  *  - <  960px: one compact bar whose "current tool" button opens a full-height sheet with every tool,
  *    its description, the subject list and the theme control (large touch targets, focus-trapped).
  */
-export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = ORGANIC_TOOLS, activeSubject = "organic", onSelectSubject, onOpenSearch }: Props) {
+export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = ORGANIC_TOOLS, activeSubject = "organic", onSelectSubject, onOpenSearch, onOpenLibrary, libraryOpen = false }: Props) {
   const { preference, setPreference } = useTheme();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [preview, setPreview] = useState<SubjectDef | null>(null);
@@ -43,6 +51,13 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
   const subject = SUBJECTS.find((entry) => entry.id === activeSubject) ?? SUBJECTS[0];
   const activeTool = tools.find((tool) => tool.id === activeToolId) ?? tools[0];
   const headerRef = useRef<HTMLElement>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  // The shell is on every subject, so these are registered once, here.
+  useShortcut(SHORTCUTS.reference, () => setShortcutsOpen(true));
+  useShortcut(SHORTCUTS.report, () => setReportOpen(true));
+  useShortcut(SHORTCUTS.library, () => onOpenLibrary?.());
+  useSaveShortcut();
 
   // Publish the real height of the sticky header so that sticky content below it
   // (molecule previews, inspectors) offsets itself from the measured value rather than a guessed one.
@@ -76,10 +91,17 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
           </div>
 
           {onOpenSearch ? (
-            <button aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Search concepts and tools" className="shell-search" data-testid="open-search" onClick={onOpenSearch} type="button">
+            <button aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Search concepts and tools" className="shell-search" data-testid="open-search" onClick={onOpenSearch} title={`Search (${shortcutLabel(SHORTCUTS.search)})`} type="button">
               <Icon name="search" size={16} />
               <span className="shell-search-text">Search</span>
-              <kbd className="shell-search-key">Ctrl K</kbd>
+              <kbd className="shell-search-key">{shortcutLabel(SHORTCUTS.search).replace("+", " ")}</kbd>
+            </button>
+          ) : null}
+
+          {onOpenLibrary ? (
+            <button aria-current={libraryOpen ? "page" : undefined} aria-keyshortcuts="Alt+Shift+L" aria-label="Library" className="shell-library" data-testid="open-library" onClick={onOpenLibrary} title={`Library (${shortcutLabel(SHORTCUTS.library)})`} type="button">
+              <Icon name="library" size={17} />
+              <span className="shell-library-text">Library</span>
             </button>
           ) : null}
 
@@ -90,12 +112,20 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
             onClick={() => setSheetOpen(true)}
             type="button"
           >
-            <Icon name={activeTool.icon} size={18} />
+            <Icon name={libraryOpen ? "library" : activeTool.icon} size={18} />
             <span className="shell-menu-text">
               <span className="shell-menu-sub">{subject.label}</span>
-              <span className="shell-menu-current">{activeTool.label}</span>
+              <span className="shell-menu-current">{libraryOpen ? "Library" : activeTool.label}</span>
             </span>
             <Icon name="menu" size={20} />
+          </button>
+
+          <button aria-haspopup="dialog" aria-keyshortcuts="Shift+?" aria-label="Keyboard shortcuts" className="icon-button shell-shortcuts" data-testid="open-shortcuts" onClick={() => setShortcutsOpen(true)} title="Keyboard shortcuts (?)" type="button">
+            <Icon name="keyboard" size={18} />
+          </button>
+
+          <button aria-haspopup="dialog" aria-keyshortcuts="Alt+Shift+P" aria-label="Report a problem" className="icon-button shell-report" data-testid="open-report" onClick={() => setReportOpen(true)} title={`Report a problem (${shortcutLabel(SHORTCUTS.report)})`} type="button">
+            <Icon name="bug" size={18} />
           </button>
 
           <div className="shell-theme">
@@ -114,8 +144,8 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
                   {groupTools.map((tool) => (
                     <button
                       aria-controls={`page-panel-${tool.id}`}
-                      aria-selected={activeToolId === tool.id}
-                      className={activeToolId === tool.id ? "page-tab active" : "page-tab"}
+                      aria-selected={!libraryOpen && activeToolId === tool.id}
+                      className={!libraryOpen && activeToolId === tool.id ? "page-tab active" : "page-tab"}
                       id={`page-tab-${tool.id}`}
                       key={tool.id}
                       onClick={() => onSelectTool(tool.id)}
@@ -136,7 +166,7 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
         </nav>
       </header>
 
-      <p aria-live="polite" className="tool-context">
+      <p aria-live="polite" className="tool-context" hidden={libraryOpen}>
         <span className="tool-context-name">{activeTool.label}</span>
         <span className="tool-context-summary">{activeTool.summary}</span>
       </p>
@@ -151,6 +181,8 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
               </button>
             </div>
 
+            {onOpenLibrary ? <button aria-current={libraryOpen ? "page" : undefined} className="secondary-button" data-testid="sheet-library" onClick={() => { setSheetOpen(false); onOpenLibrary(); }} type="button">Library</button> : null}
+
             <h2 className="sheet-subject">{subject.label}</h2>
             {TOOL_GROUPS.map((group) => {
               const groupTools = tools.filter((tool) => tool.group === group.id);
@@ -162,8 +194,8 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
                     {groupTools.map((tool) => (
                       <li key={tool.id}>
                         <button
-                          aria-current={activeToolId === tool.id ? "page" : undefined}
-                          className={`sheet-tool${activeToolId === tool.id ? " is-active" : ""}`}
+                          aria-current={!libraryOpen && activeToolId === tool.id ? "page" : undefined}
+                          className={`sheet-tool${!libraryOpen && activeToolId === tool.id ? " is-active" : ""}`}
                           onClick={() => { onSelectTool(tool.id); setSheetOpen(false); }}
                           type="button"
                         >
@@ -185,9 +217,15 @@ export function AppShell({ activeToolId, onSelectTool, onToolKeyDown, tools = OR
 
             <h2 className="sheet-subject">Appearance</h2>
             <ThemeToggle onChange={setPreference} preference={preference} />
+            <button className="secondary-button" data-testid="sheet-shortcuts" onClick={() => { setSheetOpen(false); setShortcutsOpen(true); }} type="button">Keyboard shortcuts</button>
+            <button className="secondary-button" data-testid="sheet-report" onClick={() => { setSheetOpen(false); setReportOpen(true); }} type="button">Report a problem</button>
           </div>
         </div>
       ) : null}
+
+      {shortcutsOpen ? <ShortcutReference onClose={() => setShortcutsOpen(false)} /> : null}
+
+      {reportOpen ? <BugReportDialog onClose={() => setReportOpen(false)} subject={subject.label} workspace={libraryOpen ? "Library" : activeTool.label} /> : null}
 
       <PlannedSubjectDialog onClose={() => setPreview(null)} subject={preview} />
     </>

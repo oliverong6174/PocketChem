@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { MODE_LABELS, SUBJECTS, type SubjectDef, type SubjectId, type SubjectMode } from "../../navigation/subjects";
+import { useEscapeLayer } from "../shortcuts/useShortcuts";
 import { Icon } from "../ui/Icon";
 
 interface Props {
@@ -22,23 +23,18 @@ export function SubjectPicker({ activeSubject, onPreview, inline = false, onPick
   const listId = useId();
   const active = SUBJECTS.find((subject) => subject.id === activeSubject) ?? SUBJECTS[0];
 
+  useEscapeLayer(open && !inline, () => {
+    setOpen(false);
+    rootRef.current?.querySelector<HTMLElement>(".subject-trigger")?.focus();
+  });
+
   useEffect(() => {
     if (!open || inline) return undefined;
     const onPointer = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
     };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-        rootRef.current?.querySelector<HTMLElement>(".subject-trigger")?.focus();
-      }
-    };
     document.addEventListener("pointerdown", onPointer);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("pointerdown", onPointer);
-      document.removeEventListener("keydown", onKey);
-    };
+    return () => document.removeEventListener("pointerdown", onPointer);
   }, [open, inline]);
 
   const list = (

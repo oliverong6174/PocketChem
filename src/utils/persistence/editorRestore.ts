@@ -2,7 +2,7 @@
  * Puts a saved structure back into a (new, empty) Ketcher editor and checks it came back intact.
  * Shared by the pages that mirror an editor. A structure the user already drew always wins.
  */
-import { ketHasStructureText, ketIdentityKey } from "./ketIdentity";
+import { identityKeyMatches, ketHasStructureText, ketIdentityKey } from "./ketIdentity";
 
 export type EditorLike = {
   getKet: () => Promise<string>;
@@ -27,7 +27,7 @@ export async function restoreEditorContent(
     await api.setMolecule(saved.ket, { needZoom: true });
     const actual = await ketIdentityKey(await api.getKet());
     if (!isCurrent()) return { kind: "superseded" };
-    if (saved.key && actual !== saved.key) {
+    if (saved.key && !identityKeyMatches(actual, saved.key)) {
       return { kind: "failed", message: "The restored structure does not match the saved one." };
     }
     return { kind: "restored" };

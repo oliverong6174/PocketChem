@@ -8,22 +8,16 @@
 //   node scripts/browser/multicatalyticLiveCheck.mjs [--keep-open]
 //
 // Prints one PASS/FAIL line per check and exits non-zero if any check fails. Screenshots are
-// written to the directory in POCKETCHEM_SHOTS (default: the OS temp dir).
-import { spawn } from "node:child_process";
+// written to the directory in POCKETCHEM_SHOTS (default: node_modules/.cache/pc-multicatalytic).
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { launchBrowser } from "./lib/lifecycle.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PORT = 4179;
 const DEBUG_PORT = 9339;
-const SHOTS = process.env.POCKETCHEM_SHOTS || os.tmpdir();
-const CHROME = [
-  process.env.CHROME_PATH,
-  "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-].find((candidate) => candidate && fs.existsSync(candidate));
+const SHOTS = process.env.POCKETCHEM_SHOTS || path.join(root, "node_modules", ".cache", "pc-multicatalytic");
 
 const results = [];
 function check(name, ok, detail = "") {
@@ -82,6 +76,7 @@ class Cdp {
   }
   async screenshot(name) {
     const { data } = await this.send("Page.captureScreenshot", { format: "png" });
+    fs.mkdirSync(SHOTS, { recursive: true });
     const file = path.join(SHOTS, `pocketchem-${name}.png`);
     fs.writeFileSync(file, Buffer.from(data, "base64"));
     return file;
@@ -125,20 +120,9 @@ const PAGE_HELPERS = `
 `;
 
 async function main() {
-  if (!CHROME) throw new Error("No Chrome or Edge installation was found (set CHROME_PATH).");
   if (!fs.existsSync(path.join(root, "dist", "index.html"))) throw new Error("dist/ is missing; run `npm run build` first.");
 
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "pocketchem-chrome-"));
-  const preview = spawn(process.execPath, [path.join(root, "node_modules", "vite", "bin", "vite.js"), "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], { cwd: root, stdio: "ignore" });
-  const chrome = spawn(CHROME, [
-    "--headless=new", `--remote-debugging-port=${DEBUG_PORT}`, `--user-data-dir=${profile}`, "--no-first-run",
-    "--no-default-browser-check", "--disable-gpu", "--window-size=1500,1900", "about:blank",
-  ], { stdio: "ignore" });
-  const cleanup = () => {
-    try { chrome.kill(); } catch { /* already closed */ }
-    try { preview.kill(); } catch { /* already closed */ }
-    setTimeout(() => fs.rmSync(profile, { recursive: true, force: true }), 1500);
-  };
+  const { stop } = launchBrowser({ port: PORT, debugPort: DEBUG_PORT, windowSize: "1500,1900" });
 
   try {
     await waitFor(async () => (await fetch(`http://127.0.0.1:${PORT}/`)).ok, "vite preview");
@@ -291,8 +275,13 @@ async function main() {
     check("the page explains why a branch stops by default", await cdp.evaluate(`window.__pc.text().includes('a step cannot use an intermediate that was never made')`));
 
     check("no uncaught page exceptions were raised", cdp.consoleErrors.length === 0, cdp.consoleErrors.slice(0, 2).join(" | "));
+  } catch (error) {
+    if (process.argv.includes("--keep-open")) console.error(error); // otherwise unseen while the browser stays open
+    throw error;
   } finally {
-    if (!process.argv.includes("--keep-open")) cleanup();
+    // --keep-open leaves the browser running until Ctrl+C (or the run deadline); either one still cleans up.
+    if (process.argv.includes("--keep-open")) await new Promise(() => setInterval(() => {}, 60000));
+    stop();
   }
 }
 

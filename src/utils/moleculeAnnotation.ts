@@ -1,4 +1,5 @@
 import { getRDKit } from "./rdkit";
+import { v2000BondFields, v2000Molblock } from "./v2000Molblock";
 
 const DEUTERIUM_DRAW_OPTION = { atomLabelDeuteriumTritium: true };
 
@@ -96,11 +97,10 @@ function parseMolBlock(molblock: string): ParsedMolBlock {
 
   const bonds: ParsedBond[] = bondLines
     .map((line, index) => {
-      const parts = line.trim().split(/\s+/);
+      const [first, second, bondOrder] = v2000BondFields(line);
 
-      const atomA = Number.parseInt(parts[0], 10) - 1;
-      const atomB = Number.parseInt(parts[1], 10) - 1;
-      const bondOrder = Number.parseInt(parts[2], 10);
+      const atomA = first - 1;
+      const atomB = second - 1;
 
       if (
         !Number.isFinite(atomA) ||
@@ -448,7 +448,7 @@ export async function getMoleculeAnnotation(
   }
 
   try {
-    const parsedMol = parseMolBlock(mol.get_molblock());
+    const parsedMol = parseMolBlock(v2000Molblock(RDKit, mol));
 
   const atoms: AtomAnnotation[] = parsedMol.atoms.map((atom) => {
   const hybridization = inferHybridization(parsedMol, atom);

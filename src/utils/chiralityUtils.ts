@@ -1,4 +1,5 @@
 import { getRDKit } from "./rdkit";
+import { v2000BondFields, stereoGroupKinds, v2000Molblock, type StereoGroupKind } from "./v2000Molblock";
 
 export type ChiralityConfiguration = "R" | "S" | "unknown";
 
@@ -14,6 +15,8 @@ export type ChiralityResult = {
   assignmentSource: ChiralityAssignmentSource;
   label: string;
   explanation: string;
+  /** Set for a centre in a racemic (&) or relative (or) group: the descriptor is that of the drawn isomer only. */
+  stereoGroup?: StereoGroupKind;
   whyChiralExplanation: string;
   configurationExplanation: string;
 };
@@ -71,12 +74,10 @@ function parseMolBlock(molblock: string): ParsedMolBlock {
 
   const bonds: ParsedBond[] = bondLines
     .map((line, index) => {
-      const parts = line.trim().split(/\s+/);
+      const [first, second, bondOrder, stereoCode] = v2000BondFields(line);
 
-      const atomA = Number.parseInt(parts[0], 10) - 1;
-      const atomB = Number.parseInt(parts[1], 10) - 1;
-      const bondOrder = Number.parseInt(parts[2], 10);
-      const stereoCode = Number.parseInt(parts[3] ?? "0", 10);
+      const atomA = first - 1;
+      const atomB = second - 1;
 
       if (
         !Number.isFinite(atomA) ||
@@ -794,7 +795,8 @@ export async function analyzeChirality(
   if (!mol) return [];
 
   try {
-    const parsedMol = parseMolBlock(mol.get_molblock());
+    const parsedMol = parseMolBlock(v2000Molblock(RDKit, mol));
+  const stereoGroups = stereoGroupKinds(mol.get_molblock());
 
   const potentialCenters = findPotentialTetrahedralCentersFromRDKit(
     RDKit,
@@ -863,19 +865,30 @@ export async function analyzeChirality(
     const whyChiralExplanation =
       "A tetrahedral atom bearing four different substituent groups is a stereocenter.";
 
+    const stereoGroup = configuration === "unknown" ? undefined : stereoGroups.get(atomIndex);
+    const groupNote =
+      stereoGroup === "racemic"
+        ? " This centre is in a racemic (&) group: both configurations are present, and the descriptor is that of the drawn enantiomer."
+        : stereoGroup === "relative"
+        ? " This centre is in a relative (or) group: only its relationship to the other centres in the group is specified, so the absolute descriptor is not established."
+        : "";
+
     const configurationExplanation =
       configuration === "unknown"
         ? "The configuration is unspecified in this structure (no wedge/dash or isomeric SMILES stereo mark), so R or S is not assigned."
-        : `${priorityExplanation}. With the lowest-priority group treated as pointing away, the 1 → 2 → 3 priority order gives ${configuration}.`;
+        : `${priorityExplanation}. With the lowest-priority group treated as pointing away, the 1 → 2 → 3 priority order gives ${configuration}.${groupNote}`;
 
     return {
       atomIndex,
       element: atom?.element ?? "unknown",
       configuration,
       assignmentSource,
+      ...(stereoGroup ? { stereoGroup } : {}),
       label:
         configuration === "unknown"
           ? "potential stereocenter, configuration unspecified"
+          : stereoGroup
+          ? `${configuration} as drawn, ${stereoGroup} chiral center`
           : `${configuration} chiral center`,
       explanation:
         assignmentSource === "rdkit"

@@ -2,16 +2,14 @@
 // Real headless Chrome + live Ketcher + the production build (see multicatalyticLiveCheck.mjs).
 //   npm run build && node scripts/browser/stage9fLiveCheck.mjs
 // Set PROBES='[["SMILES","title-regex"], ...]' to print the cards for those molecules instead of asserting (discovery mode).
-import { spawn } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { launchBrowser } from "./lib/lifecycle.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PORT = 4183;
 const DEBUG_PORT = 9343;
-const CHROME = [process.env.CHROME_PATH, "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"].find((p) => p && fs.existsSync(p));
 const results = [];
 const check = (name, ok, detail = "") => {
   results.push(ok);
@@ -76,11 +74,8 @@ const ALL_CARDS = `[...document.querySelectorAll('.reaction-pathway-card')].map(
 }))`;
 
 async function main() {
-  if (!CHROME) throw new Error("No Chrome/Edge found (set CHROME_PATH).");
   if (!fs.existsSync(path.join(root, "dist", "index.html"))) throw new Error("dist/ missing; run `npm run build`.");
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "pocketchem-chrome-"));
-  const preview = spawn(process.execPath, [path.join(root, "node_modules", "vite", "bin", "vite.js"), "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], { cwd: root, stdio: "ignore" });
-  const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${DEBUG_PORT}`, `--user-data-dir=${profile}`, "--no-first-run", "--disable-gpu", "--window-size=1500,2200", "about:blank"], { stdio: "ignore" });
+  const { stop } = launchBrowser({ port: PORT, debugPort: DEBUG_PORT, windowSize: "1500,2200" });
   try {
     await waitFor(async () => (await fetch(`http://127.0.0.1:${PORT}/`)).ok, "vite preview");
     const target = await waitFor(async () => (await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json`)).json()).find((t) => t.type === "page"), "Chrome");
@@ -126,17 +121,7 @@ async function main() {
     }
     check("no uncaught page exceptions", cdp.errors.length === 0, cdp.errors.slice(0, 2).join(" | "));
   } finally {
-    try {
-      chrome.kill();
-    } catch {
-      /* already closed */
-    }
-    try {
-      preview.kill();
-    } catch {
-      /* already closed */
-    }
-    setTimeout(() => fs.rmSync(profile, { recursive: true, force: true }), 1500);
+    stop();
   }
 }
 

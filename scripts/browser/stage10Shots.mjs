@@ -1,18 +1,16 @@
 // Stage 10 screenshot harness: real headless Chrome + production build, tabs x viewports x themes.
 //   npm run build && SHOT_DIR=<dir> node scripts/browser/stage10Shots.mjs [--themes=dark,light] [--tabs=Properties,Reactions] [--widths=375,768,1440]
-import { spawn } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { launchBrowser } from "./lib/lifecycle.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PORT = 4291, DEBUG_PORT = 9451;
-const CHROME = [process.env.CHROME_PATH, "C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"].find((p) => p && fs.existsSync(p));
 const arg = (name, fallback) => (process.argv.find((a) => a.startsWith(`--${name}=`)) ?? `--${name}=${fallback}`).split("=")[1].split(",");
 const themes = arg("themes", "dark"), widths = arg("widths", "375,768,1440").map(Number);
 const tabs = arg("tabs", "Properties,Ranking,Reactions,Spectroscopy,Multi-Step,Multi-Catalytic,Conformations,Saved");
-const outDir = process.env.SHOT_DIR ?? path.join(os.tmpdir(), "pc-shots");
+const outDir = process.env.SHOT_DIR ?? path.join(root, "node_modules", ".cache", "pc-shots10");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function waitFor(fn, what, ms = 60000) { const t = Date.now(); while (Date.now() - t < ms) { try { const v = await fn(); if (v) return v; } catch (e) { if (process.env.DBG) console.log("retry:", e.message, e.cause?.code); } await sleep(200); } throw new Error(`Timed out: ${what}`); }
 class Cdp {
@@ -26,9 +24,7 @@ class Cdp {
 }
 async function main() {
   fs.mkdirSync(outDir, { recursive: true });
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "pocketchem-chrome-"));
-  const preview = spawn(process.execPath, [path.join(root, "node_modules", "vite", "bin", "vite.js"), "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], { cwd: root, stdio: ["pipe", fs.openSync(path.join(os.tmpdir(), "pc-preview.log"), "w"), fs.openSync(path.join(os.tmpdir(), "pc-preview.err"), "w")] });
-  const chrome = spawn(CHROME, ["--headless=new", `--remote-debugging-port=${DEBUG_PORT}`, `--user-data-dir=${profile}`, "--no-first-run", "--disable-gpu", "about:blank"], { stdio: "ignore" });
+  const { stop } = launchBrowser({ port: PORT, debugPort: DEBUG_PORT });
   try {
     await waitFor(async () => (await fetch(`http://127.0.0.1:${PORT}/`)).ok, "preview");
     const target = await waitFor(async () => (await (await fetch(`http://127.0.0.1:${DEBUG_PORT}/json`)).json()).find((t) => t.type === "page"), "chrome");
@@ -55,6 +51,6 @@ async function main() {
       }
     }
     if (cdp.errors.length) console.log("PAGE ERRORS:", cdp.errors.slice(0, 3));
-  } finally { try { chrome.kill(); } catch { /* */ } try { preview.kill(); } catch { /* */ } }
+  } finally { stop(); }
 }
 main().catch((e) => { console.error(e); process.exit(1); });

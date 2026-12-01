@@ -46,7 +46,9 @@ import { getNamingConfidence } from "./confidence";
 import { buildLimitations } from "./limitations";
 
 import { detectAromaticMotifs } from "./motifs";
-import { analyzeStereoNomenclature, applyStereoPrefix } from "./stereoNomenclature";
+import { analyzeStereoNomenclature, applyStereoPrefix, groupedStereoPrefix } from "./stereoNomenclature";
+import { readStereoStatus, type StereoStatus } from "./stereoStatus";
+import { v2000Molblock } from "../v2000Molblock";
 
 function isMolBlockInput(input: string) {
   return (
@@ -69,7 +71,9 @@ function normalizeMoleculeInput(input: string) {
 export async function analyzeNomenclatureAndProperties(
   moleculeInput: string,
   functionalGroups: FunctionalGroupResult[],
-  mainGroup: FunctionalGroupResult | null
+  mainGroup: FunctionalGroupResult | null,
+  /** Molfiles of the drawing, one per molecule: its enhanced stereo groups are lost from plain SMILES. */
+  stereoSources: readonly string[] = [],
 ): Promise<MoleculeIdentityResult> {
   const RDKit = await getRDKit();
 
@@ -91,7 +95,7 @@ export async function analyzeNomenclatureAndProperties(
   }
 
   try {
-    const parsedMol = parseMolBlock(mol.get_molblock());
+    const parsedMol = parseMolBlock(v2000Molblock(RDKit, mol));
 
     const molWithHelpers = mol as {
       get_descriptors?: () => unknown;
@@ -119,7 +123,8 @@ export async function analyzeNomenclatureAndProperties(
         parsedMol,
         functionalGroups,
         mainGroup,
-        canonicalSmiles
+        canonicalSmiles,
+        readStereoStatus(RDKit, stereoSources.length > 0 ? stereoSources : [cleanInput])
       ),
       properties: buildProperties(parsedMol, descriptors, functionalGroups),
     };
@@ -191,7 +196,8 @@ function estimateNomenclatureCore(
   parsedMol: ParsedMol,
   functionalGroups: FunctionalGroupResult[],
   mainGroup: FunctionalGroupResult | null,
-  canonicalSmiles: string | null
+  canonicalSmiles: string | null,
+  stereoStatus: StereoStatus | null
 ): NomenclatureResult {
   // Structure recognition supplies the common/biological identity, but it no
   // longer replaces the systematic name.  This lets glucose display a normal
@@ -199,7 +205,8 @@ function estimateNomenclatureCore(
   const structureCommonName = getCommonNameMatch(
     null,
     parsedMol,
-    canonicalSmiles
+    // The exact-stereo identities (D-sugars and the like) name one enantiomer, not a mixture or an unknown one.
+    stereoStatus ? null : canonicalSmiles
   );
 
   // Retained heterocyclic parents must be resolved before the generic feature
@@ -220,20 +227,22 @@ function estimateNomenclatureCore(
     applyToName = true,
   ): NomenclatureResult => {
     const stereo = analyzeStereoNomenclature(mol, parsedMol, parent);
-    if (stereo.descriptors.length === 0) return result;
+    if (stereo.descriptors.length === 0 && !stereoStatus) return result;
 
-    if (!applyToName || !stereo.prefix) {
+    const prefix = stereoStatus ? groupedStereoPrefix(stereo, stereoStatus.kind) : stereo.prefix;
+    if (!applyToName || !prefix) {
       return {
         ...result,
         stereodescriptors: stereo.descriptors,
         stereoPrefix: null,
+        ...(stereoStatus ? { stereoStatus, explanation: `${result.explanation} ${stereoStatus.note}` } : {}),
         limitations: [...result.limitations, ...stereo.limitations],
       };
     }
 
     const decoratedEstimatedName = applyStereoPrefix(
       result.estimatedName,
-      stereo.prefix,
+      prefix,
     );
     const commonAlias =
       result.commonName && result.commonName !== result.estimatedName
@@ -245,14 +254,17 @@ function estimateNomenclatureCore(
       estimatedName: decoratedEstimatedName,
       displayName: formatDisplayName(decoratedEstimatedName, commonAlias),
       stereodescriptors: stereo.descriptors,
-      stereoPrefix: stereo.prefix,
-      explanation: `${result.explanation} Assigned ${stereo.descriptors
-        .map((descriptor) =>
-          descriptor.locant === null
-            ? descriptor.descriptor
-            : `${descriptor.locant}${descriptor.descriptor}`,
-        )
-        .join(", ")} stereochemistry from the molecular structure.`,
+      stereoPrefix: prefix,
+      ...(stereoStatus ? { stereoStatus } : {}),
+      explanation: stereoStatus
+        ? `${result.explanation} ${stereoStatus.note}`
+        : `${result.explanation} Assigned ${stereo.descriptors
+            .map((descriptor) =>
+              descriptor.locant === null
+                ? descriptor.descriptor
+                : `${descriptor.locant}${descriptor.descriptor}`,
+            )
+            .join(", ")} stereochemistry from the molecular structure.`,
       limitations: [...result.limitations, ...stereo.limitations],
     };
   };
