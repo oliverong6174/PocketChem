@@ -33,6 +33,7 @@ export interface EntrySource {
   ref: string;
   retrieved: string;
   covers: string;
+  licence?: string;
 }
 
 export interface LibraryEntry {

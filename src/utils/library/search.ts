@@ -104,8 +104,11 @@ export function searchLibrary(query: string, filters: LibraryFilters = {}): Libr
   if (!q.norm) return [];
   const kept = q.tokens.filter((token) => !STOP.has(token));
   const tokens = kept.length ? kept : q.tokens;
+  // Between equally good matches, the entry that writes the term exactly as typed comes first (pKa before PKA).
+  const typed = query.trim();
+  const asTyped = ({ entry }: LibraryResult) => Number([entry.name, ...(entry.abbreviations ?? []), ...(entry.synonyms ?? [])].includes(typed));
   return pool
     .map((item) => ({ entry: item.entry, score: score(q, tokens, item) }))
     .filter((result) => result.score > 0)
-    .sort((a, b) => b.score - a.score || byName(a, b));
+    .sort((a, b) => b.score - a.score || asTyped(b) - asTyped(a) || byName(a, b));
 }

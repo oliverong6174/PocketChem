@@ -5,6 +5,12 @@ import { CONCEPT_OVERLAY } from "./conceptOverlay";
 import { BIOCHEMISTRY_ENTRIES, BIOLOGY_ENTRIES } from "./entries/life";
 import { ORGANIC_ENTRIES } from "./entries/organic";
 import { CONSTANT_ENTRIES, GENERAL_ENTRIES, PHYSICS_ENTRIES } from "./entries/science";
+import { BIOCHEM_VOCAB } from "./entries/vocab/biochem";
+import { BIOLOGY_VOCAB } from "./entries/vocab/biology";
+import { GENERAL_VOCAB } from "./entries/vocab/general";
+import { ORGANIC_VOCAB } from "./entries/vocab/organic";
+import { PHYSICS_VOCAB } from "./entries/vocab/physics";
+import { referencesFor } from "./references";
 import type { LibraryCategory, LibraryEntry } from "./types";
 
 /** Display order and labels of the categories. */
@@ -24,7 +30,11 @@ export const SUBJECT_LABEL = Object.fromEntries(SUBJECTS.map((s) => [s.id, s.lab
 
 const unique = <T,>(values: T[]): T[] => [...new Set(values)];
 
-const added: LibraryEntry[] = [...ORGANIC_ENTRIES, ...GENERAL_ENTRIES, ...PHYSICS_ENTRIES, ...CONSTANT_ENTRIES, ...BIOLOGY_ENTRIES, ...BIOCHEMISTRY_ENTRIES];
+const added: LibraryEntry[] = [...ORGANIC_ENTRIES, ...GENERAL_ENTRIES, ...PHYSICS_ENTRIES, ...CONSTANT_ENTRIES, ...BIOLOGY_ENTRIES, ...BIOCHEMISTRY_ENTRIES, ...ORGANIC_VOCAB, ...GENERAL_VOCAB, ...PHYSICS_VOCAB, ...BIOLOGY_VOCAB, ...BIOCHEM_VOCAB];
+
+/** Compared without regard to the first letter's case only, so "PKA" (a kinase) and "pKa" stay different terms. */
+const termKey = (term: string) => term.charAt(0).toLowerCase() + term.slice(1);
+const OWNED = new Set(added.flatMap((entry) => [entry.name, ...(entry.synonyms ?? []), ...(entry.abbreviations ?? [])]).map(termKey));
 
 function fromConcept(concept: Concept, included: ReadonlySet<string>): LibraryEntry {
   const { also = [], category = "concept", related = [], destinations = [], keywords = [], ...extra } = CONCEPT_OVERLAY[concept.id];
@@ -35,8 +45,8 @@ function fromConcept(concept: Concept, included: ReadonlySet<string>): LibraryEn
     definition: concept.summary,
     subjects: unique([concept.subject, ...also]),
     category,
-    synonyms: concept.aliases,
-    keywords: unique([...concept.relatedTerms, ...keywords]),
+    synonyms: concept.aliases.filter((alias) => !OWNED.has(termKey(alias))),
+    keywords: unique([...concept.relatedTerms, ...concept.aliases.filter((alias) => OWNED.has(termKey(alias))), ...keywords]),
     // A concept may point at one that has no Library entry; that link stays in the concept index only.
     related: unique([...related, ...concept.related.filter((id) => included.has(id))]),
     destinations: [concept.destination, ...destinations],
@@ -45,7 +55,11 @@ function fromConcept(concept: Concept, included: ReadonlySet<string>): LibraryEn
 
 function build(): LibraryEntry[] {
   const included = new Set([...Object.keys(CONCEPT_OVERLAY), ...added.map((entry) => entry.id)]);
-  return [...CONCEPTS.filter((concept) => concept.id in CONCEPT_OVERLAY).map((concept) => fromConcept(concept, included)), ...added];
+  const entries = [...CONCEPTS.filter((concept) => concept.id in CONCEPT_OVERLAY).map((concept) => fromConcept(concept, included)), ...added];
+  return entries.map((entry) => {
+    const sources = [...(entry.sources ?? []), ...referencesFor(entry.id)];
+    return sources.length ? { ...entry, sources } : entry;
+  });
 }
 
 export const LIBRARY: readonly LibraryEntry[] = build();

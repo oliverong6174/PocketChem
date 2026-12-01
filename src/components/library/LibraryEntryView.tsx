@@ -96,8 +96,8 @@ export function LibraryEntryView({ entry }: { entry: LibraryEntry }) {
 
       {entry.sources?.length ? (
         <details className="lib-sources">
-          <summary>Source</summary>
-          <ul>{entry.sources.map((s) => <li key={s.ref}>{s.title}. {s.ref} (retrieved {s.retrieved}).</li>)}</ul>
+          <summary>{entry.sources.length > 1 ? "Sources" : "Source"}</summary>
+          <ul>{entry.sources.map((s) => <li key={s.ref + s.covers}>{s.covers}: {s.title}. <a href={s.ref} target="_blank" rel="noreferrer">{s.ref}</a> (retrieved {s.retrieved}{s.licence ? `; ${s.licence}` : ""}).</li>)}</ul>
         </details>
       ) : <p className="lib-unsourced">No external reference has been checked for this entry.</p>}
     </article>
