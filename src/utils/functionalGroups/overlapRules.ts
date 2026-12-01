@@ -103,6 +103,8 @@ const SUPPRESSION_RULES: Record<string, string[]> = {
   "Azide anion": ["Amide anion"],
 
   "Acyl azide": [
+  // The [N−]–[N+]≡N drawing also matches the carboxamide anion pattern.
+  "Deprotonated carboxamide",
   "Azide",
   "Amide",
   "Primary amide",

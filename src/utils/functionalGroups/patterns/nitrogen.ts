@@ -127,20 +127,6 @@ export const nitrogenGroups: FunctionalGroupPattern[] = [
       "Tertiary amines have nitrogen bonded to three carbons and no N-H bond. They are basic but cannot donate hydrogen bonds.",
     category: "functionalGroup",
     },
-    {
-  name: "Quaternary ammonium",
-  priority: 15.1,
-  nomenclaturePriority: 15.1,
-  confidence: "High",
-  suffix: "ammonium",
-  prefix: "ammonio",
-  equivalentNames: ["quaternary ammonium ion", "quat"],
-  smarts: "[NX4+]",
-  displaySmarts: "[NX4+]",
-  mcatNote:
-    "Quaternary ammonium compounds contain a positively charged nitrogen bonded to four carbon substituents. Unlike amines, they have no lone pair and are permanently positively charged.",
-  category: "functionalGroup",
-},
   {
     name: "Amine",
     priority: 15.5,

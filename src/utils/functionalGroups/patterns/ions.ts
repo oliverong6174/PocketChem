@@ -149,7 +149,7 @@ export const chargedGroups: FunctionalGroupPattern[] = [
     confidence: "High",
     suffix: "N/A",
     prefix: "quaternary ammonium",
-    smarts: "[N+]([CX4])([CX4])([CX4])[CX4]",
+    smarts: "[NX4+]([#6])([#6])([#6])[#6]",
     displaySmarts: "[N+]",
     mcatNote:
       "Quaternary ammonium ions possess four carbon substituents and a permanent positive charge.",
