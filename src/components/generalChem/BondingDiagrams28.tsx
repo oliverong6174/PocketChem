@@ -101,9 +101,11 @@ export function GeometryDiagram({ geo, center, ligands, view, bonds, net, onRota
   for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const d = Math.hypot(all[i][0] - all[j][0], all[i][1] - all[j][1], all[i][2] - all[j][2]); if (d <= 1.75 && all.length > 2) edges.push([all[i], all[j]]); }
   const items: Array<{ z: number; node: JSX.Element }> = [];
   atoms.forEach(({ i, q }) => {
+    // From the rim of the central circle (radius 19), so a bond in front never strikes through its symbol.
+    const t = Math.min(1, 19 / (Math.hypot(q.x - cx, q.y - cy) || 1));
     items.push({ z: q.z, node: (
       <g key={`b${i}`}>
-        <line stroke={INK} strokeLinecap="round" strokeWidth={4.5} x1={cx} x2={q.x} y1={cy} y2={q.y} />
+        <line stroke={INK} strokeLinecap="round" strokeWidth={4.5} x1={cx + (q.x - cx) * t} x2={q.x} y1={cy + (q.y - cy) * t} y2={q.y} />
         <circle cx={q.x} cy={q.y} fill="#e2f1f2" r={15 * q.f} stroke={INK} strokeWidth={1.8} />
         <text dominantBaseline="central" fill={INK} fontSize={14 * q.f} fontWeight={700} textAnchor="middle" x={q.x} y={q.y}>{ligands[i] ?? ""}</text>
       </g>) });

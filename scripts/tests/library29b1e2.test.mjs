@@ -85,7 +85,8 @@ describe("amino acids and molecules", () => {
     for (const [id, want] of Object.entries(expected)) assert.equal(formula(entry(id).molecule.smiles), want, id);
   });
   test("compounds without validated structure data are not drawn", () => {
-    for (const id of ["bc-nadp", "bc-nadph", "bc-fadh2", "bc-camp", "bc-cgmp", "bc-fructose", "bc-glutathione", "bc-acetyl-coa"]) assert.equal(entry(id).molecule, undefined, id);
+    // Stage 29B-1E-3 added ChEBI structures for the cofactors that used to be listed here.
+    for (const id of ["bc-vitamin", "bc-lipid", "bc-steroid", "bc-phospholipid", "bc-triacylglycerol", "bc-polysaccharide", "bio-dna", "bio-rna"]) assert.equal(entry(id).molecule, undefined, id);
   });
 });
 

@@ -1,0 +1,108 @@
+/* Stage 29B-1E-3: visual reference collections. Tokens only, except the white paper behind RDKit drawings. */
+
+.v-switch { display: inline-flex; justify-self: start; gap: 2px; padding: 3px; background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.v-switch a { display: inline-flex; align-items: center; min-height: 38px; padding: 0 var(--sp-4); color: var(--text-muted); border-radius: var(--radius-md); font-weight: 600; text-decoration: none; }
+.v-switch a[aria-current="page"] { color: var(--accent-contrast); background: var(--accent-solid); }
+
+a.v-chip { display: inline-flex; align-items: center; text-decoration: none; }
+a.v-chip[aria-current="page"] { color: var(--accent-contrast); background: var(--accent-solid); border-color: var(--accent-solid); }
+
+.v-group-title { margin: var(--sp-3) 0 var(--sp-2); font-size: 1rem; color: var(--text-strong); }
+.v-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(138px, 100%), 1fr)); gap: var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.v-grid.is-large { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); }
+@media (min-width: 640px) { .v-grid:not(.is-large) { grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); } }
+.v-grid li { display: grid; min-width: 0; }
+/* A cofactor with dozens of atoms is unreadable in a small tile, so it takes the whole row. */
+.v-grid li.is-wide { grid-column: 1 / -1; }
+.v-grid li.is-wide .v-tile-art { aspect-ratio: 3 / 1; }
+@media (max-width: 560px) { .v-grid li.is-wide .v-tile-art { aspect-ratio: 16 / 10; } }
+.v-grid a { display: grid; grid-template-rows: auto auto 1fr; gap: 2px; padding: var(--sp-2); color: inherit; background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-md); text-decoration: none; }
+.v-grid a:hover { border-color: var(--accent); }
+.v-tile-name { color: var(--text-strong); font-weight: 600; font-size: 0.9rem; overflow-wrap: anywhere; }
+.v-tile-note { color: var(--text-muted); font-size: 0.8rem; overflow-wrap: anywhere; }
+
+.v-tile-art { display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 10; overflow: hidden; background: var(--surface-sunken); border-radius: var(--radius-md); margin-bottom: 4px; }
+.v-tile-art.is-paper { background: #fff; }
+.v-near { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; min-width: 0; }
+.v-structure { display: flex; flex: 1; justify-content: center; min-width: 0; height: 100%; }
+.v-structure svg { display: block; max-width: 100%; height: 100%; width: auto; }
+.v-near .v-svg { width: 100%; height: 100%; }
+.v-near .v-panels { display: flex; flex-wrap: nowrap; width: 100%; height: 100%; gap: 2px; }
+/* A tile is too small for diagram labels: the name below says what it is. Letters that are part of a symbol stay. */
+.v-near .v-svg text:not(.v-glyph), .v-near .v-leader, .v-near .v-legend { display: none; }
+.v-near .v-shape text { display: block; }
+.v-near .v-newman .v-glyph, .v-near .v-haworth .v-glyph { display: none; }
+
+.v-detail { display: grid; gap: var(--sp-3); min-width: 0; }
+.v-detail > * { min-width: 0; }
+.v-detail h3, .v-detail h4 { margin: 0; font-size: 0.9rem; color: var(--text-strong); }
+.v-figure { margin: 0; width: min(520px, 100%); background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--sp-2); box-sizing: border-box; }
+.v-figure.is-symbol { width: min(320px, 100%); }
+.v-molecules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 400px)); gap: var(--sp-3); }
+.v-molecules > div { display: grid; gap: var(--sp-2); align-content: start; justify-items: start; min-width: 0; }
+.v-molecules .lib-figure { width: 100%; }
+.v-facts { display: grid; gap: 4px; margin: 0; font-size: 0.9rem; }
+.v-facts div { display: grid; grid-template-columns: minmax(120px, 200px) 1fr; gap: var(--sp-3); }
+.v-facts dt { color: var(--text-strong); font-weight: 600; }
+.v-facts dd { margin: 0; color: var(--text-muted); }
+@media (max-width: 480px) { .v-facts div { grid-template-columns: 1fr; gap: 0; } }
+a.v-link, .lib-entry a.v-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--sp-4); color: var(--text); background: var(--surface-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-md); font-weight: 600; text-decoration: none; }
+.v-geometry { display: grid; gap: var(--sp-2); justify-items: start; overflow-x: auto; }
+.v-geometry .ph-svg { max-width: 100%; height: auto; }
+
+.v-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.v-svg text { fill: var(--text); font-size: 11px; }
+.v-symbol text { font-size: 12px; }
+.v-svg .v-glyph { font-size: 15px; font-weight: 700; fill: var(--text-strong); }
+.v-line { fill: none; stroke: var(--text); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.v-line.is-plate { stroke-width: 3.2; }
+.v-line.is-thick, .v-accent.is-thick, .v-warn.is-thick { stroke-width: 3; }
+.v-line.is-front { stroke-width: 5; }
+.v-line.is-back { stroke-dasharray: 3 3; }
+.v-thin { fill: none; stroke: var(--text-faint); stroke-width: 1.2; }
+.v-guide { fill: none; stroke: var(--text-faint); stroke-width: 1; stroke-dasharray: 4 4; }
+.v-leader { fill: none; stroke: var(--text-faint); stroke-width: 0.8; }
+.v-accent { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+.v-warn { fill: none; stroke: var(--warn-400); stroke-width: 2; stroke-linecap: round; }
+.v-head, .v-solid { fill: var(--text); stroke: none; }
+.v-head.is-accent { fill: var(--accent); }
+.v-head.is-warn { fill: var(--warn-400); }
+.v-dot { fill: var(--text); stroke: none; }
+.v-body { fill: var(--surface-raised); stroke: var(--text); stroke-width: 1.8; }
+.v-paper { fill: var(--surface-sunken); }
+.v-fill-soft { fill: var(--surface-raised); }
+.v-fill-accent { fill: var(--accent-soft); }
+.v-fill-warn { fill: color-mix(in srgb, var(--warn-400) 34%, transparent); }
+.v-fill-alt { fill: color-mix(in srgb, var(--text-faint) 30%, transparent); }
+.v-line.v-fill-soft { fill: var(--surface-raised); }
+.v-line.v-fill-accent { fill: var(--accent-soft); }
+.v-line.v-fill-warn { fill: color-mix(in srgb, var(--warn-400) 34%, transparent); }
+.v-line.v-fill-alt { fill: color-mix(in srgb, var(--text-faint) 30%, transparent); }
+.v-line.v-paper { fill: var(--surface-sunken); }
+.v-lobe { fill: color-mix(in srgb, var(--warn-400) 40%, transparent); stroke: var(--warn-400); stroke-width: 1.2; }
+.v-tube { fill: none; stroke: var(--text); stroke-width: 17; stroke-linecap: round; stroke-linejoin: round; }
+.v-tube-core { fill: none; stroke: var(--surface-raised); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
+.v-chromatid { fill: none; stroke: var(--accent); stroke-width: 19; stroke-linecap: round; stroke-linejoin: round; opacity: 0.75; }
+.v-telomere { fill: none; stroke: var(--warn-400); stroke-width: 19; stroke-linecap: round; }
+.v-x { fill: none; stroke-width: 6; stroke-linecap: round; }
+.v-x.is-maternal { stroke: var(--accent); }
+.v-x.is-paternal { stroke: var(--warn-400); }
+.v-x.is-silent { stroke: var(--text-faint); stroke-dasharray: 2 6; }
+.v-scene { max-width: 520px; }
+.v-haworth, .v-newman { max-width: 220px; }
+.v-newman .v-rear { fill: var(--text-muted); }
+.v-newman .v-front { fill: var(--accent); }
+.v-panels { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--sp-3); }
+.v-panels > svg { flex: 1 1 150px; min-width: 0; }
+/* The chair drawing takes its paper palette from the Conformations page, which is not around it here. */
+.v-chair {
+  --draw-ink: #1a2030;
+  --draw-ink-soft: #596173;
+  --draw-axial: #c0286b;
+  --draw-equatorial: #1769ad;
+  --draw-diaxial: #b45f06;
+  flex: 1 1 300px; margin: 0; min-width: 0; padding: var(--sp-4) 28px var(--sp-2); text-align: center;
+  color: var(--draw-ink-soft); background: #fbfaf7; border-radius: var(--radius-md); font-size: 0.82rem;
+}
+.v-chair svg { width: 100%; height: auto; overflow: visible; }
+.v-wait { color: var(--text-muted); }

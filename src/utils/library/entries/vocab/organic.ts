@@ -72,6 +72,10 @@ export const ORGANIC_VOCAB = [
     ["org-thioester", "Thioester", "A carbonyl carbon bonded to an –SR group.", { explanation: "Acetyl-CoA is a biological thioester.", related: ["org-ester", "bc-coenzyme-a", "bc-acetyl-coa"] }],
     ["org-phosphate-ester", "Phosphate ester", "Phosphoric acid joined through oxygen to one or more carbon groups.", { synonyms: ["phosphodiester", "phosphomonoester"], explanation: "Phosphodiester links form the backbone of DNA and RNA.", related: ["bio-dna", "bc-atp"] }],
     ["org-phosphoanhydride", "Phosphoanhydride", "A link between two phosphate groups through a shared oxygen, as in ADP and ATP.", { related: ["bc-atp", "bc-adp"] }],
+    ["org-sulfonamide", "Sulfonamide", "A sulfonyl group (SO₂) bonded to both a carbon group and a nitrogen.", { related: ["org-sulfonic-acid", "org-sulfone", "org-amide"] }],
+    ["org-phosphonate", "Phosphonate", "A phosphorus atom bonded directly to carbon and also to three oxygens; phosphonates are the salts and esters of phosphonic acids.", { synonyms: ["phosphonic acid"], explanation: "The direct C–P bond distinguishes it from a phosphate ester, which joins carbon to phosphorus through oxygen.", related: ["org-phosphate-ester"] }],
+    ["org-carbamate", "Carbamate", "A carbonyl carbon bonded to both a nitrogen and an –OR group.", { synonyms: ["urethane"], related: ["org-amide", "org-ester", "org-urea-group", "org-protecting-group"] }],
+    ["org-urea-group", "Urea group", "A carbonyl carbon bonded to two nitrogens.", { synonyms: ["urea linkage", "substituted urea"], related: ["bc-urea", "org-carbamate", "org-amide"] }],
   ], "functionalGroup"),
   ...rows(O, [
     ["org-claisen", "Claisen condensation", "An ester enolate adds to another ester and loses an alkoxide, giving a β-keto ester.", { related: ["org-enolate", "org-ester", "org-aldol"] }],

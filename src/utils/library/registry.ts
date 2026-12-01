@@ -12,6 +12,9 @@ import { ORGANIC_VOCAB } from "./entries/vocab/organic";
 import { PHYSICS_VOCAB } from "./entries/vocab/physics";
 import { referencesFor } from "./references";
 import type { LibraryCategory, LibraryEntry } from "./types";
+import { structureFor } from "./visual/entryStructures";
+
+const PROPERTIES = { subject: "organic", toolId: "analysis" } as const;
 
 /** Display order and labels of the categories. */
 export const CATEGORY_LABEL: Record<LibraryCategory, string> = {
@@ -58,7 +61,9 @@ function build(): LibraryEntry[] {
   const entries = [...CONCEPTS.filter((concept) => concept.id in CONCEPT_OVERLAY).map((concept) => fromConcept(concept, included)), ...added];
   return entries.map((entry) => {
     const sources = [...(entry.sources ?? []), ...referencesFor(entry.id)];
-    return sources.length ? { ...entry, sources } : entry;
+    const molecule = entry.molecule ?? structureFor(entry.id);
+    const destinations = entry.destinations?.length || entry.category !== "functionalGroup" ? entry.destinations : [PROPERTIES];
+    return { ...entry, ...(molecule ? { molecule } : {}), ...(destinations ? { destinations } : {}), ...(sources.length ? { sources } : {}) };
   });
 }
 

@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { SUBJECT_TOOLS } from "../../navigation/subjects";
 import { useNavigation } from "../../navigation/NavigationContext";
 import { CATEGORY_LABEL, libraryEntry, SUBJECT_LABEL, transferableSmiles } from "../../utils/library/registry";
 import { libraryHash } from "../../utils/library/route";
 import { normalizeLibraryText } from "../../utils/library/search";
 import type { LibraryEntry } from "../../utils/library/types";
-import { exportMolecule, putMoleculeTransfer } from "../../utils/moleculeTransfer";
+import { entryVisuals } from "../../utils/library/visual";
 import { Diagram, StructureFigure } from "./Illustration";
+import { PropertiesButton } from "./PropertiesButton";
+import { VisualDetail } from "./visual/VisualDetail";
 
 const href = (id: string | null) => libraryHash({ entryId: id });
 const spoken = (values: string[]) => values.join(", ");
@@ -14,7 +16,6 @@ const spoken = (values: string[]) => values.join(", ");
 export function LibraryEntryView({ entry }: { entry: LibraryEntry }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const navigation = useNavigation();
-  const [problem, setProblem] = useState("");
   const smiles = transferableSmiles(entry);
   const related = (entry.related ?? []).map(libraryEntry).filter((e): e is LibraryEntry => Boolean(e));
   // The concept index lists many search aliases: show a few, without repeats of the name or of each other.
@@ -29,13 +30,6 @@ export function LibraryEntryView({ entry }: { entry: LibraryEntry }) {
   });
 
   useEffect(() => { window.scrollTo(0, 0); heading.current?.focus({ preventScroll: true }); }, [entry.id]);
-
-  async function openInProperties() {
-    const exported = smiles ? await exportMolecule({ smiles, label: entry.name }) : null;
-    if (!exported) { setProblem("This structure could not be read."); return; }
-    putMoleculeTransfer("analysis", null, exported);
-    navigation.openDestination({ subject: "organic", toolId: "analysis" });
-  }
 
   return (
     <article className="lib-entry" data-testid="library-entry" data-entry-id={entry.id}>
@@ -64,8 +58,9 @@ export function LibraryEntryView({ entry }: { entry: LibraryEntry }) {
       ) : null}
 
       {entry.molecule ? <StructureFigure molecule={entry.molecule} name={entry.name} /> : null}
-      {entry.molecule?.kind === "generic" && entry.molecule.exampleName ? <p>Example compound: {entry.molecule.exampleName}.</p> : null}
+      {entry.molecule?.kind === "generic" && entry.molecule.exampleName && !entryVisuals(entry.id).length ? <p>Example compound: {entry.molecule.exampleName}.</p> : null}
       {entry.diagram ? <Diagram id={entry.diagram} /> : null}
+      {entryVisuals(entry.id).map(({ collection, item }) => <VisualDetail collection={collection} item={item} key={item.id} onEntry />)}
 
       {entry.example ? <p><strong>Example.</strong> {entry.example}</p> : null}
       {entry.limitations ? <p><strong>Limits.</strong> {entry.limitations}</p> : null}
@@ -74,14 +69,13 @@ export function LibraryEntryView({ entry }: { entry: LibraryEntry }) {
         <section>
           <h3>In PocketChem</h3>
           <div className="lib-actions">
-            {smiles ? <button className="secondary-button" data-testid="library-open-properties" onClick={() => void openInProperties()} type="button">Open this molecule in Properties</button> : null}
+            {smiles ? <PropertiesButton label={entry.name} smiles={smiles} /> : null}
             {tools.map(({ destination, label }) => (
               <button className="secondary-button" data-testid="library-tool" data-tool={destination.toolId} key={`${destination.subject}/${destination.toolId}`} onClick={() => navigation.openDestination(destination)} type="button">
                 {label} ({SUBJECT_LABEL[destination.subject]})
               </button>
             ))}
           </div>
-          {problem ? <p role="alert">{problem}</p> : null}
         </section>
       ) : null}
 
@@ -99,7 +93,7 @@ export function LibraryEntryView({ entry }: { entry: LibraryEntry }) {
           <summary>{entry.sources.length > 1 ? "Sources" : "Source"}</summary>
           <ul>{entry.sources.map((s) => <li key={s.ref + s.covers}>{s.covers}: {s.title}. <a href={s.ref} target="_blank" rel="noreferrer">{s.ref}</a> (retrieved {s.retrieved}{s.licence ? `; ${s.licence}` : ""}).</li>)}</ul>
         </details>
-      ) : <p className="lib-unsourced">No external reference has been checked for this entry.</p>}
+      ) : <p className="lib-unsourced">No external reference has been checked for this entry’s text.</p>}
     </article>
   );
 }

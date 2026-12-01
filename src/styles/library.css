@@ -75,6 +75,8 @@
 .lib-sources, .lib-unsourced { color: var(--text-faint); font-size: 0.8rem; }
 
 .lib-figure { margin: 0; display: grid; gap: var(--sp-2); width: min(440px, 100%); }
+/* Dozens of atoms need the whole column to stay readable. */
+.lib-figure.is-big { width: 100%; }
 .lib-figure figcaption { color: var(--text-muted); font-size: 0.82rem; }
 .lib-structure { background: #fff; color: #334155; border: 1px solid var(--border); border-radius: var(--radius-md); min-height: 120px; }
 .lib-structure p { padding: var(--sp-3); }

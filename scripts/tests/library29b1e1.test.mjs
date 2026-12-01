@@ -134,12 +134,12 @@ describe("illustrations", () => {
     "org-phenol": ["Oc1ccccc1", "c[OX2H]"],
     "org-alkane": ["CC", "[#0][CX4]"],
   };
-  test("10 to 15 functional groups are illustrated with correct structures", () => {
+  test("the originally illustrated functional groups keep correct structures", () => {
     const groups = R.LIBRARY.filter((e) => e.category === "functionalGroup" && e.molecule);
-    assert.ok(groups.length >= 10 && groups.length <= 17, String(groups.length));
-    for (const e of groups) {
-      const spec = GROUPS[e.id];
-      assert.ok(spec, `no independent expectation for ${e.id}`);
+    // Stage 29B-1E-3 illustrated the remaining groups; library29b1e3.test.mjs holds their expectations.
+    for (const [id, spec] of Object.entries(GROUPS)) {
+      const e = groups.find((g) => g.id === id);
+      assert.ok(e, id);
       assert.ok(has(e.molecule.smiles, spec[1]), `${e.id} drawing ${e.molecule.smiles}`);
       assert.ok(e.molecule.exampleSmiles, e.id);
       assert.equal(canonical(e.molecule.exampleSmiles), canonical(spec[0]), e.id);
@@ -157,7 +157,7 @@ describe("illustrations", () => {
   test("every R position carries a label and the aldehyde hydrogen is drawn", () => {
     for (const e of R.LIBRARY.filter((x) => x.molecule?.kind === "generic")) {
       const [body, extension] = e.molecule.smiles.split(" ");
-      const atoms = body.match(/\*|\[H\]|Cl|Br|[CNOSF]/g);
+      const atoms = body.match(/\*|\[H\]|\[N\+\]|\[O-\]|Cl|Br|[CNOSPF]/g);
       const labels = extension.slice(2, -2).split(";");
       assert.equal(labels.length, atoms.length, `${e.id}: one label slot per atom`);
       atoms.forEach((atom, i) => assert.equal(Boolean(labels[i]), atom === "*", `${e.id}: atom ${i} (${atom})`));

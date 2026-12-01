@@ -4,13 +4,15 @@
  */
 import { useEffect, useState } from "react";
 import { michaelisMenten, refractionAngleDeg } from "../../utils/library/diagramMath";
+import { drawableLabels } from "../../utils/library/visual/drawingMath";
 import type { DiagramId, EntryMolecule } from "../../utils/library/types";
 import { getRDKit } from "../../utils/rdkit";
 import { MolecularFigure } from "../ui/MolecularFigure";
 
 const cache = new Map<string, string>();
 
-function useStructureSvg(smiles: string, width: number, height: number): string | null | undefined {
+// eslint-disable-next-line react-refresh/only-export-components
+export function useStructureSvg(smiles: string, width: number, height: number): string | null | undefined {
   const key = `${width}x${height}:${smiles}`;
   const [done, setDone] = useState<{ key: string; svg: string | null } | null>(null);
   useEffect(() => {
@@ -18,7 +20,7 @@ function useStructureSvg(smiles: string, width: number, height: number): string 
     let live = true;
     void getRDKit().then((rdkit) => {
       // Written hydrogens are kept, so an aldehyde shows the H that defines it.
-      const mol = rdkit.get_mol(smiles, JSON.stringify({ removeHs: false }));
+      const mol = rdkit.get_mol(drawableLabels(smiles), JSON.stringify({ removeHs: false }));
       let svg: string | null = null;
       if (mol) {
         try { svg = mol.get_svg_with_highlights(JSON.stringify({ width, height })); } finally { mol.delete(); }
@@ -39,11 +41,12 @@ export function StructureThumbnail({ smiles }: { smiles: string }) {
 }
 
 export function StructureFigure({ molecule, name }: { molecule: EntryMolecule; name: string }) {
-  const svg = useStructureSvg(molecule.smiles, 340, 220);
+  const big = (molecule.smiles.match(/Cl|Br|[BCNOPSFI]|[cnops]/g)?.length ?? 0) > 25;
+  const svg = useStructureSvg(molecule.smiles, big ? 760 : 340, big ? 360 : 220);
   const generic = molecule.kind === "generic";
   const title = generic ? `Generic structure of ${name.toLowerCase()}` : `Structure of ${molecule.exampleName ?? name}`;
   return (
-    <figure className="lib-figure" data-testid="library-structure" data-kind={molecule.kind}>
+    <figure className={big ? "lib-figure is-big" : "lib-figure"} data-testid="library-structure" data-kind={molecule.kind}>
       <div className="lib-structure">
         {/* An R group is not a molecule, so a generic drawing can be enlarged but not copied or sent. */}
         {svg ? <MolecularFigure source={generic ? null : { smiles: molecule.smiles }} svg={svg} title={title} />

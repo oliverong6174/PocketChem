@@ -8,7 +8,9 @@ Chemical names and structures from ChEBI (Chemical Entities of Biological Intere
 <https://www.ebi.ac.uk/chebi/>, licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 Changes made: records and aliases were selected and repacked into a compressed offline index by
-`scripts/buildChemicalNameIndex.mjs`. EMBL-EBI does not endorse PocketChem.
+`scripts/buildChemicalNameIndex.mjs`. Selected structures from the same release are also copied into
+`src/utils/library/visual/chebiStructures.ts` for the Library's illustrations, with ring N–H hydrogens restored where the
+packed SMILES omit them. EMBL-EBI does not endorse PocketChem.
 
 ## RDKit.js (bundled: `public/rdkit/`)
 
