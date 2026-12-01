@@ -1,7 +1,7 @@
 /**
  * Which passage was read for each reference-checked entry: [source key, page, term as the source writes it].
  * Page "eqN" is the chapter-N key-equations page; any other OpenStax page is a chapter glossary number or a section slug.
- * An entry listed here had that passage compared with its wording. This is not expert review.
+ * An entry listed here had that passage compared with its core definition (often a short excerpt). This is not expert review.
  */
 export type ReferenceRow = [source: "b" | "c" | "o" | "u1" | "u2" | "u3" | "k" | "a", page: string, term: string];
 

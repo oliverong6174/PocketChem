@@ -1,6 +1,7 @@
 /**
  * Reference policy (Stage 29B-1E-2). An entry is "reference-checked" only when a passage of an authoritative source was read
- * and compared with the entry; the passage is recorded per entry in referenceData.ts. Explanations are written for
+ * and compared with the core definition; the passage is recorded per entry in referenceData.ts. Added explanations, examples
+ * and limits are not covered. Explanations are written for
  * PocketChem; no source text is reproduced. A "definition" reference does not vouch for the entry's equation or example.
  */
 import { REFERENCE_DATA, type ReferenceRow } from "./referenceData";
@@ -30,7 +31,7 @@ export const REFERENCE_SOURCES: Record<ReferenceRow[0], { title: string; url: (p
 const covers = ([source, page, term]: ReferenceRow): string => {
   if (source === "a") return `Name and symbols of ${term}`;
   if (page.startsWith("eq")) return "Equation";
-  return `Term “${term}”`;
+  return `Core definition of “${term}”`;
 };
 
 export const referencesFor = (id: string): EntrySource[] =>
