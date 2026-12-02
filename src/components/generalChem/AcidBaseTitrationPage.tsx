@@ -387,7 +387,7 @@ export default function AcidBaseTitrationPage({ openRequest = null, onOpenHandle
                       ? [{ label: "Half-equivalence", value: `pH ${formatPH(titration.special.halfEquivalence.pH)}`, note: `${raw.titration.analyte === "weak-acid" ? "pKa" : "pKa of BH⁺"} = ${formatPH(titration.special.pKaEffective ?? NaN)}` }]
                       : []),
                     ...(titration.special.bufferRegion
-                      ? [{ label: "Buffer region", value: `${formatMl(titration.special.bufferRegion.vStart)} – ${formatMl(titration.special.bufferRegion.vEnd)}`, note: `pH ${formatPH(titration.special.bufferRegion.pHStart)} – ${formatPH(titration.special.bufferRegion.pHEnd)}` }]
+                      ? [{ label: "Buffer region", term: "gc-buffer", value: `${formatMl(titration.special.bufferRegion.vStart)} – ${formatMl(titration.special.bufferRegion.vEnd)}`, note: `pH ${formatPH(titration.special.bufferRegion.pHStart)} – ${formatPH(titration.special.bufferRegion.pHEnd)}` }]
                       : []),
                   ]}
                 />
@@ -471,7 +471,7 @@ export default function AcidBaseTitrationPage({ openRequest = null, onOpenHandle
               <>
                 <KeyFigures
                   items={[
-                    { label: "pH", value: <span className="gc-big" data-testid="ph-now">{formatPH(solution.a.equilibrium.pH)}</span>, note: `pOH ${formatPH(solution.a.equilibrium.pOH)}` },
+                    { label: "pH", term: "gc-ph", value: <span className="gc-big" data-testid="ph-now">{formatPH(solution.a.equilibrium.pH)}</span>, note: `pOH ${formatPH(solution.a.equilibrium.pOH)}` },
                     { label: "[H₃O⁺]", value: formatConc(solution.a.equilibrium.h) },
                     { label: "[OH⁻]", value: formatConc(solution.a.equilibrium.oh) },
                     { label: "Ionized", value: formatPercent(solution.a.percentIonized) },
@@ -540,7 +540,7 @@ export default function AcidBaseTitrationPage({ openRequest = null, onOpenHandle
                 <KeyFigures
                   items={[
                     { label: "pH (full model)", value: <span className="gc-big" data-testid="ph-now">{formatPH(buffer.equilibrium.pH)}</span> },
-                    { label: "Henderson–Hasselbalch", value: formatPH(buffer.hh.pH), note: `difference ${Math.abs(buffer.hh.errorPH).toFixed(3)}` },
+                    { label: "Henderson–Hasselbalch", term: "gc-henderson-hasselbalch", value: formatPH(buffer.hh.pH), note: `difference ${Math.abs(buffer.hh.errorPH).toFixed(3)}` },
                     { label: "[conjugate]/[weak]", value: buffer.hh.ratio.toPrecision(3) },
                     { label: "Buffer capacity", value: `${formatSig(buffer.capacity, 3)} mol/L per pH`, note: "base or acid needed to move pH by 1 (exact model)" },
                   ]}

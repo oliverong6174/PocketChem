@@ -1,3 +1,4 @@
+import { LibraryTerm } from "./library/LibraryTerm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useIncomingMolecule } from "./ui/useIncomingMolecule";
 import { MolecularFigure } from "./ui/MolecularFigure";
@@ -695,9 +696,9 @@ function NmrTable({
       <table className="spectroscopy-table">
         <thead>
           <tr>
-            <th>δ range</th>
-            {!carbon && <th>Integration</th>}
-            {!carbon && <th>Multiplicity</th>}
+            <th><LibraryTerm id="org-chemical-shift">δ range</LibraryTerm></th>
+            {!carbon && <th><LibraryTerm id="org-nmr-integration">Integration</LibraryTerm></th>}
+            {!carbon && <th><LibraryTerm id="org-multiplicity-nmr">Multiplicity</LibraryTerm></th>}
             {carbon && <th>Equivalent C</th>}
             <th>Assignment</th>
             <th>Reason</th>
@@ -1971,7 +1972,7 @@ export default function SpectroscopyPage({ openRequest = null, onOpenHandled }: 
             {activeTab === "proton" && (
               <>
                 <div className="spectroscopy-panel-heading">
-                  <div><h3>Predicted ¹H NMR</h3><p>Estimated chemical-shift regions, integrations, and first-order splitting.</p></div>
+                  <div><h3>Predicted ¹H <LibraryTerm id="org-nmr">NMR</LibraryTerm></h3><p>Estimated chemical-shift regions, integrations, and first-order splitting.</p></div>
                   <span>{result.protonNMR.length} signal{result.protonNMR.length === 1 ? "" : "s"}</span>
                 </div>
                 <div
@@ -2058,7 +2059,7 @@ export default function SpectroscopyPage({ openRequest = null, onOpenHandled }: 
               <>
                 <div className="spectroscopy-panel-heading">
                   <div>
-                    <h3>Predicted IR</h3>
+                    <h3>Predicted <LibraryTerm id="org-ir-absorption">IR</LibraryTerm></h3>
                     <p>Rule-based percent-transmittance simulation with structure-dependent peak position, intensity, width, overlap, and fingerprint features.</p>
                   </div>
                   <span>
@@ -2105,7 +2106,7 @@ export default function SpectroscopyPage({ openRequest = null, onOpenHandled }: 
                 <div className="spectroscopy-notes">
                   <p><strong>Two-way linking:</strong> tap an assigned IR band to highlight its molecular vibration, or tap an atom/bond in the molecule to select the corresponding band and card. Repeated taps cycle through multiple bands associated with the same molecular site.</p>
                   <p><strong>Functional-group region:</strong> 4000–1500 cm⁻¹. Characteristic stretches are adjusted for effects such as hydrogen bonding, conjugation, ring strain, resonance donation, overlapping bands and symmetry.</p>
-                  <p><strong>Fingerprint region:</strong> below 1500 cm⁻¹. Named bands are combined with deterministic, complexity-weighted skeletal/bending modes; the 650–1350 cm⁻¹ region is intentionally more crowded while major diagnostic bands remain visible.</p>
+                  <p><strong><LibraryTerm id="org-fingerprint-region">Fingerprint region</LibraryTerm>:</strong> below 1500 cm⁻¹. Named bands are combined with deterministic, complexity-weighted skeletal/bending modes; the 650–1350 cm⁻¹ region is intentionally more crowded while major diagnostic bands remain visible.</p>
                 </div>
                 <IrTable peaks={result.ir} selectedPeak={selectedIrPeak} onSelectPeak={handleIrPeakSelect} />
               </>
@@ -2114,7 +2115,7 @@ export default function SpectroscopyPage({ openRequest = null, onOpenHandled }: 
             {activeTab === "mass" && result.massSpec && (
               <>
                 <div className="spectroscopy-panel-heading">
-                  <div><h3>Predicted Mass Spectrum</h3><p>General EI fragmentation with predicted relative abundance normalized to a 100% base peak.</p></div>
+                  <div><h3>Predicted <LibraryTerm id="org-mass-spectrometry">Mass Spectrum</LibraryTerm></h3><p>General EI fragmentation with predicted relative abundance normalized to a 100% base peak.</p></div>
                   <span>M = {result.massSpec.molecularIonMz ?? "—"}</span>
                 </div>
                 <SpectrumPlot

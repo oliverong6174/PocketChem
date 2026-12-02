@@ -1,3 +1,4 @@
+import { LibraryTerm } from "../../library/LibraryTerm";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Badge, Callout, Disclosure, Panel, Segmented } from "../../ui/primitives";
 import { PredictPanel } from "../../biology/bioShared";
@@ -163,7 +164,7 @@ export function RegulationPanel({ signals, onChange, signalIds, enzymeIds, title
         </table>
         <Disclosure summary="What do these labels mean?">
           <ul className="gc-assumptions">{Object.values(TENDENCY_DEFINITIONS).map((d) => <li key={d}>{d}</li>)}</ul>
-          <p className="ph-note">Direct allosteric or product-feedback effects act on the enzyme itself; indirect effects work through hormones, kinases or phosphatases. No rate, flux or concentration is calculated.</p>
+          <p className="ph-note">Direct <LibraryTerm id="bc-allosteric-regulation">allosteric</LibraryTerm> or product-feedback effects act on the enzyme itself; indirect effects work through hormones, kinases or phosphatases. No rate, flux or concentration is calculated.</p>
         </Disclosure>
       </Panel>
     </>

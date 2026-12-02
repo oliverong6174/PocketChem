@@ -183,9 +183,9 @@ export default function GeneticsPage({ openRequest = null, onOpenHandled, onNavi
               ) : null}
               <KeyFigures items={[
                 { label: "Gamete classes", value: `${result.gametes1.length} × ${result.gametes2.length}`, note: "parent 1 × parent 2" },
-                { label: "Genotype ratio", value: hide ? "?" : result.genotypicRatio },
-                { label: "Phenotype ratio", value: hide ? "?" : result.phenotypicRatio },
-                ...(link ? [{ label: "Recombinant gametes (parent 1)", value: hide ? "?" : frText(link.recombinantFrequency), note: link.phase === "undefined" ? "not doubly heterozygous" : link.phase }] : []),
+                { label: "Genotype ratio", term: "bio-genotype", value: hide ? "?" : result.genotypicRatio },
+                { label: "Phenotype ratio", term: "bio-phenotype", value: hide ? "?" : result.phenotypicRatio },
+                ...(link ? [{ label: "Recombinant gametes (parent 1)", term: "bio-linkage", value: hide ? "?" : frText(link.recombinantFrequency), note: link.phase === "undefined" ? "not doubly heterozygous" : link.phase }] : []),
               ]} />
 
               {mode === "explore" ? (

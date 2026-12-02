@@ -1,3 +1,4 @@
+import { LibraryTerm } from "../../library/LibraryTerm";
 import { useMemo, useState } from "react";
 import { LearningModeSwitch } from "../../ui/LearningModeSwitch";
 import { Badge, Callout, DiagramFrame, KeyFigures, Panel, Segmented, ToolHeader } from "../../ui/primitives";
@@ -164,7 +165,7 @@ export default function AminoMetabolismPage({ openRequest = null, onOpenHandled 
                     <tr><th scope="row">What moves</th><td>α-Amino group between carbons</td><td>Nitrogen leaves as NH₄⁺</td></tr>
                     <tr><th scope="row">NH₄⁺ released</th><td>{tm.ammoniumReleased}</td><td>{SIGN(glutamateDehydrogenase("nad", "deamination").ammonium)}</td></tr>
                     <tr><th scope="row">Redox change</th><td>none</td><td>NAD(P)⁺ → NAD(P)H</td></tr>
-                    <tr><th scope="row">Cofactor</th><td>Pyridoxal phosphate (B₆)</td><td>NAD⁺ or NADP⁺</td></tr>
+                    <tr><th scope="row"><LibraryTerm id="bc-cofactor">Cofactor</LibraryTerm></th><td>Pyridoxal phosphate (B₆)</td><td>NAD⁺ or NADP⁺</td></tr>
                   </tbody></table>
                 {td ? <p><strong>Together (transdeamination):</strong> {td.text}</p> : null}
               </Panel>

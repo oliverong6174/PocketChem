@@ -125,9 +125,9 @@ export default function MolecularOrbitalsPage({ openRequest = null, onOpenHandle
               <KeyFigures items={[
                 { label: "Bonding electrons", value: String(rep.bonding) },
                 { label: "Antibonding electrons", value: String(rep.antibonding) },
-                { label: "Bond order", value: g(rep.bondOrder, 3), note: "(bonding − antibonding)/2" },
+                { label: "Bond order", term: "gc-bond-order", value: g(rep.bondOrder, 3), note: "(bonding − antibonding)/2" },
                 { label: "Unpaired electrons", value: String(rep.unpaired), note: rep.unpaired > 0 ? `spin multiplicity ${rep.multiplicity}` : "all paired" },
-                { label: "Magnetism", value: rep.magnetism, note: rep.spinOnlyMagneticMoment !== null ? `spin-only moment ${g(rep.spinOnlyMagneticMoment, 3)} μB` : "spin-only picture" },
+                { label: "Magnetism", term: "gc-paramagnetism", value: rep.magnetism, note: rep.spinOnlyMagneticMoment !== null ? `spin-only moment ${g(rep.spinOnlyMagneticMoment, 3)} μB` : "spin-only picture" },
               ]} />
               <Panel subtitle="Occupancy of every valence level, from the lowest." title="Orbital occupancy">
                 <div className="gc-table-scroll">

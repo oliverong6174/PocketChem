@@ -247,10 +247,10 @@ export default function EfieldPage({ openRequest = null, onOpenHandled }: Props)
                 />
               </DiagramFrame>
               <KeyFigures items={[
-                { label: "Field E at P", value: formatSI(field.magnitude, "N/C"), note: `Ex = ${fmt(field.E.x)}, Ey = ${fmt(field.E.y)} N/C` },
+                { label: "Field E at P", term: "ph-electric-field", value: formatSI(field.magnitude, "N/C"), note: `Ex = ${fmt(field.E.x)}, Ey = ${fmt(field.E.y)} N/C` },
                 { label: "Direction of E", value: `${fmt(field.angleDeg)}°`, note: "from +x, counter-clockwise" },
                 { label: "Force on test charge", value: formatSI(norm(force), "N"), note: `F = qE, ${force.x === 0 && force.y === 0 ? "zero" : `${fmt(angleDeg(force))}° from +x`}` },
-                { label: "Potential V at P", value: formatSI(pot.V, "V"), note: "V = Σ kq/r" },
+                { label: "Potential V at P", term: "ph-electric-potential", value: formatSI(pot.V, "V"), note: "V = Σ kq/r" },
                 { label: "Potential energy U", value: formatSI(potentialEnergy(raw.qTest, pot.V), "J"), note: "U = qV" },
                 { label: "Work to move P → infinity", value: formatSI(raw.qTest * pot.V, "J"), note: "done by the field: q(V − 0)" },
               ]} />

@@ -287,7 +287,7 @@ export default function AtomicStructurePage({ openRequest = null, onOpenHandled 
                 { label: "Frequency", value: `${g(tr.value.frequencyHz)} Hz`, note: "f = E/h" },
                 { label: "Wavelength", value: `${g(tr.value.wavelengthNm)} nm`, note: "λ = hc/E" },
                 { label: "Region", value: tr.value.region, note: "visible = 380–750 nm" },
-                { label: "Ionisation energy", value: `${g(ionisationEnergyEV(sp.Z))} eV`, note: "from n = 1" },
+                { label: "Ionisation energy", term: "gc-ionization-energy", value: `${g(ionisationEnergyEV(sp.Z))} eV`, note: "from n = 1" },
               ]} />
               <DiagramFrame caption={`The series ending on n = ${tr.value.lowerLevel} (lines up to n = 10); its limit is ${g(seriesLimitNm(tr.value.lowerLevel, sp.Z))} nm.`} label="Spectral series" title="Lines of the same series">
                 <SpectrumStrip lines={lines} selected={tr.value} />

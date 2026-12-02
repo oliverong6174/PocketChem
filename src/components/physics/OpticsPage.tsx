@@ -171,8 +171,8 @@ export default function OpticsPage({ openRequest = null, onOpenHandled }: Props)
                 <RefractionDiagram input={refCheck.value} />
               </DiagramFrame>
               <KeyFigures items={[
-                { label: "Angle of refraction", value: ref.theta2 === null ? "none" : `${fmt(ref.theta2)}°`, note: ref.tir ? "θ₂: total internal reflection" : `θ₂: ${ref.bending}` },
-                { label: "Critical angle", value: ref.critical === null ? "none" : `${fmt(ref.critical)}°`, note: ref.critical === null ? "light enters a denser medium" : "asin(n₂/n₁)" },
+                { label: "Angle of refraction", term: "ph-refraction", value: ref.theta2 === null ? "none" : `${fmt(ref.theta2)}°`, note: ref.tir ? "θ₂: total internal reflection" : `θ₂: ${ref.bending}` },
+                { label: "Critical angle", term: "ph-total-internal-reflection", value: ref.critical === null ? "none" : `${fmt(ref.critical)}°`, note: ref.critical === null ? "light enters a denser medium" : "asin(n₂/n₁)" },
                 { label: "Speed in medium 1", value: `${fmt(100 * ref.speed1)} % of c` },
                 { label: "Speed in medium 2", value: `${fmt(100 * ref.speed2)} % of c` },
                 { label: "Reflected angle", value: `${fmt(ref.thetaReflected)}°`, note: "equals the angle of incidence" },

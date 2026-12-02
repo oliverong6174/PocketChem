@@ -160,8 +160,8 @@ export default function ThermodynamicsPage({ openRequest = null, onOpenHandled }
                   <KeyFigures
                     items={[
                       { label: `ΔG° at ${f(g.T, 4)} K`, value: <span className="gc-big" data-testid="dg-now">{f(a.dGT)} kJ/mol</span>, note: a.dGT < 0 ? "exergonic (favourable, standard)" : a.dGT > 0 ? "endergonic (unfavourable, standard)" : "at equilibrium (standard)" },
-                      { label: "ΔH° and TΔS°", value: `${f(a.dHT)} and ${f((g.T * a.dST) / 1000)} kJ/mol`, note: `ΔS° = ${f(a.dST)} J/(mol·K)` },
-                      { label: "K at this temperature", value: f(a.K), note: `ln K = ${f(a.lnK)} (from −ΔG°/RT)` },
+                      { label: "ΔH° and TΔS°", term: "gc-enthalpy-entropy", value: `${f(a.dHT)} and ${f((g.T * a.dST) / 1000)} kJ/mol`, note: `ΔS° = ${f(a.dST)} J/(mol·K)` },
+                      { label: "K at this temperature", term: "gc-equilibrium", value: f(a.K), note: `ln K = ${f(a.lnK)} (from −ΔG°/RT)` },
                       { label: a.crossovers.length ? "ΔG° = 0 at" : "Crossover", value: a.crossovers.length ? a.crossovers.map((t) => `${f(t, 4)} K`).join(", ") : "none in range", note: a.closedFormCrossover !== null && !a.crossovers.length ? `ΔH°/ΔS° = ${f(a.closedFormCrossover, 4)} K, outside the plot` : undefined },
                       ...(a.dGnon !== null ? [{ label: "Nonstandard ΔG", value: `${f(a.dGnon)} kJ/mol`, note: regime < 0 ? "forward from this Q" : regime > 0 ? "reverse from this Q" : "at equilibrium" }] : []),
                     ]}
@@ -251,7 +251,7 @@ export default function ThermodynamicsPage({ openRequest = null, onOpenHandled }
           <div className="gc-stage">
             {hess && hess.ok ? (
               <>
-                <KeyFigures items={[{ label: "ΔH of the target", value: <span className="gc-big" data-testid="hess-total">{f(hess.total, 4)} kJ</span>, note: hess.total < 0 ? "exothermic" : hess.total > 0 ? "endothermic" : "no net heat" }, { label: "Equations used", value: String(hess.lines.filter((l) => l.multiplier !== 0).length) }]} />
+                <KeyFigures items={[{ label: "ΔH of the target", term: "gc-hess-law", value: <span className="gc-big" data-testid="hess-total">{f(hess.total, 4)} kJ</span>, note: hess.total < 0 ? "exothermic" : hess.total > 0 ? "endothermic" : "no net heat" }, { label: "Equations used", value: String(hess.lines.filter((l) => l.multiplier !== 0).length) }]} />
                 <Panel subtitle="Each known equation is reversed and/or scaled so that the species cancel to give the target." title="Accounting: reversal, scaling and summation">
                   <ol className="gc-ledger">
                     {hess.lines.map((l) => (

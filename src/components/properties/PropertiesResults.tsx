@@ -1,3 +1,4 @@
+import { LibraryTerm } from "../library/LibraryTerm";
 import { useEffect, useMemo, useState } from "react";
 import { getCondensedSulfonateSvg } from "../../utils/functionalGroups";
 import type { MoleculeIdentityResult } from "../../utils/nomenclatureUtils";
@@ -72,10 +73,13 @@ export function PropertiesIdentity({ identity, smiles, groups, stereocenters, mo
   );
 }
 
+// Descriptor tiles whose quantity has a Library entry of its own.
+const TILE_TERMS: Record<string, string> = { hbd: "gc-hydrogen-bond", hba: "gc-hydrogen-bond", solubility: "gc-solubility" };
+
 function Tile({ row, info }: { row: PropertyRow; info: Record<string, string> }) {
   return (
     <div className="pr-tile" data-testid="pr-tile">
-      <span className="pr-tile-label">{row.label}</span>
+      <span className="pr-tile-label">{TILE_TERMS[row.id] ? <LibraryTerm id={TILE_TERMS[row.id]}>{row.label}</LibraryTerm> : row.label}</span>
       <strong className="pr-tile-value">{row.value}</strong>
       {info[row.infoKey] ? <span className="pc-visually-hidden">{info[row.infoKey]}</span> : null}
     </div>
@@ -98,8 +102,8 @@ export function PropertiesSummary({ identity, smiles, groups, stereocenters, inf
         <div className="pr-tiles">
           {descriptors?.rows.filter((row) => ["dbe", "rings"].includes(row.id)).map((row) => <Tile info={info} key={row.id} row={row} />)}
           {keyRows.map((row) => <Tile info={info} key={row.id} row={row} />)}
-          <div className="pr-tile" data-testid="pr-tile"><span className="pr-tile-label">Functional groups</span><strong className="pr-tile-value">{sections.groups.reduce((n, g) => n + g.count, 0)}</strong></div>
-          <div className="pr-tile" data-testid="pr-tile"><span className="pr-tile-label">Stereocenters</span><strong className="pr-tile-value">{assigned.length}{unspecified.length > 0 ? ` + ${unspecified.length} unspecified` : ""}</strong></div>
+          <div className="pr-tile" data-testid="pr-tile"><span className="pr-tile-label"><LibraryTerm id="org-functional-groups">Functional groups</LibraryTerm></span><strong className="pr-tile-value">{sections.groups.reduce((n, g) => n + g.count, 0)}</strong></div>
+          <div className="pr-tile" data-testid="pr-tile"><span className="pr-tile-label"><LibraryTerm id="org-stereocentre">Stereocenters</LibraryTerm></span><strong className="pr-tile-value">{assigned.length}{unspecified.length > 0 ? ` + ${unspecified.length} unspecified` : ""}</strong></div>
         </div>
       </section>
 

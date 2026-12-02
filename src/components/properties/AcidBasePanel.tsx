@@ -1,3 +1,4 @@
+import { LibraryTerm } from "../library/LibraryTerm";
 import { useEffect, useMemo, useState } from "react";
 import type { AcidityResult } from "../../utils/ranking/acidBase/analyzeAcidity";
 import type { BasicityResult } from "../../utils/ranking/acidBase/analyzeBasicity";
@@ -51,7 +52,7 @@ export function AcidBasePanel({ smiles, acids, bases, generic = false }: { smile
   };
 
   return <section className="pr-acid-base" data-testid="pr-acid-base" aria-label="Acid/base sites">
-    <h3>Acid/base sites</h3>
+    <h3><LibraryTerm id="org-acidity-basicity">Acid/base sites</LibraryTerm></h3>
     <p className="pr-note">Aqueous-scale estimates; values outside 0 to 14 are extrapolated and are not directly comparable with other solvents. Rank 1 is strongest within each behavior; base sites list the conjugate-acid pKa (pKaH).</p>
     {generic ? <p className="pr-generic">Scaffold sites only: unspecified substituents can change pKa and ranking.</p> : null}
     {reference && showMolecular ? <MolecularReference reference={reference} acid={unassigned(acidConstants)} base={unassigned(baseConstants)} pKb={pKbConstants} /> : null}
@@ -81,7 +82,7 @@ function SiteDetail({ smiles, row, estimate, experimental, pKb }: { smiles: stri
         <p className="pr-note">{row.group}<br />Atom {row.atomIndex + 1}, {isBase ? "basic site" : "acidic site"}</p>
         <dl className="pr-pka-summary">
           {experimental ? <div className="pr-pka-experimental"><dt>Experimental {quantity}</dt><dd>{formatConstant(experimental)}<small>{experimental.tempC != null ? `water, ${experimental.tempC} °C` : "water"}</small></dd></div> : null}
-          <div><dt>Estimated {quantity}</dt><dd>≈ {formatPkaValue(estimate)}<small>Range {formatPkaRange(row.range)}</small></dd></div>
+          <div><dt>Estimated <LibraryTerm id="org-pka">{quantity}</LibraryTerm></dt><dd>≈ {formatPkaValue(estimate)}<small>Range {formatPkaRange(row.range)}</small></dd></div>
           {pKb != null ? <div><dt>Estimated pKb</dt><dd>≈ {formatPkaValue(pKb)}<small>14 − pKaH at 25 °C</small></dd></div> : null}
         </dl>
       </div>

@@ -1,3 +1,4 @@
+import { LibraryTerm } from "./library/LibraryTerm";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIncomingMolecule } from "./ui/useIncomingMolecule";
 import MoleculeDrawer, { type KetcherApi } from "./MoleculeDrawer";
@@ -671,7 +672,7 @@ export default function ConformationsPage({ openRequest = null, onOpenHandled, h
         <div className="card-header">
           <div>
             <h2>Conformations</h2>
-            <p>Chair flips, Newman projections and sawhorse projections built from the same molecular graph. Draw a molecule or enter a SMILES string.</p>
+            <p><LibraryTerm id="org-chair-conformation">Chair</LibraryTerm> flips, <LibraryTerm id="org-newman-projection">Newman projections</LibraryTerm> and sawhorse projections built from the same molecular graph. Draw a molecule or enter a SMILES string.</p>
           </div>
           <span className={`status ${rdkit ? "ready" : "loading"}`}>{rdkit ? "Engine ready" : "Loading engine"}</span>
         </div>
@@ -1093,7 +1094,7 @@ function ChairStability({ model, analysis, showing, hidden }: { model: ChairMode
   const max = Math.max(0.5, ...numeric);
   const cell = (assessment: ChairAnalysis["A"]) => (
     <>
-      <div><strong>Axial:</strong> {assessment.axialGroups.length === 0 ? "none" : assessment.axialGroups.map((g) => `${g.label} (atom ${g.atom})`).join(", ")}</div>
+      <div><strong><LibraryTerm id="org-axial-equatorial">Axial</LibraryTerm>:</strong> {assessment.axialGroups.length === 0 ? "none" : assessment.axialGroups.map((g) => `${g.label} (atom ${g.atom})`).join(", ")}</div>
       <div><strong>Equatorial:</strong> {assessment.equatorialGroups.length === 0 ? "none" : assessment.equatorialGroups.map((g) => g.label).join(", ")}</div>
       <div><strong>Axial strain:</strong>{" "}
         {assessment.strainKcal === null ? `not assessed (no A-value for ${assessment.missing.join(", ")})` : `${fmt(assessment.strainKcal, 2)} kcal/mol${assessment.axialGroups.some((g) => g.lowerBound) ? " (lower bound)" : ""}`}

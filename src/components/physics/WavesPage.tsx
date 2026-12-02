@@ -1,3 +1,4 @@
+import { LibraryTerm } from "../library/LibraryTerm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RelatedConcepts } from "../ui/RelatedConcepts";
 import "../../styles/generalChem.css";
@@ -301,8 +302,8 @@ export default function WavesPage({ openRequest = null, onOpenHandled }: Props) 
                   <KeyFigures items={[
                     { label: "Largest amplitude", value: `${fmt(cls.maxAmplitude)} m` },
                     { label: "Smallest amplitude", value: `${fmt(cls.minAmplitude)} m`, note: cls.kind === "standing" ? "zero at the nodes" : undefined },
-                    { label: "Beat frequency", value: `${fmt(cls.beatFrequency)} Hz`, note: "|f₁ − f₂|" },
-                    { label: "Phase difference", value: `${fmt(cls.phaseDifferenceDeg)}°`, note: "second wave minus first" },
+                    { label: "Beat frequency", term: "ph-waves", value: `${fmt(cls.beatFrequency)} Hz`, note: "|f₁ − f₂|" },
+                    { label: "Phase difference", term: "ph-phase", value: `${fmt(cls.phaseDifferenceDeg)}°`, note: "second wave minus first" },
                   ]} />
                 </>
               ) : null}
@@ -319,7 +320,7 @@ export default function WavesPage({ openRequest = null, onOpenHandled }: Props) 
                     { label: "Nodes", value: String(nodeList.length), note: nodeList.map((x) => fmt(x)).join(", ") + " m" },
                     { label: "Antinodes", value: String(antiList.length), note: antiList.map((x) => fmt(x)).join(", ") + " m" },
                   ]} />
-                  <Panel subtitle="Frequencies this system can sustain." title="Harmonics and resonance">
+                  <Panel subtitle="Frequencies this system can sustain." title={<>Harmonics and <LibraryTerm id="ph-standing-waves">resonance</LibraryTerm></>}>
                     <div className="gc-table-scroll">
                       <table className="gc-table ph-table" data-testid="harmonics">
                         <thead><tr><th scope="col">n</th><th scope="col">Frequency</th><th scope="col">Wavelength</th><th scope="col">Nodes</th></tr></thead>
@@ -341,7 +342,7 @@ export default function WavesPage({ openRequest = null, onOpenHandled }: Props) 
                     <DopplerDiagram dop={dopCheck.value} t={t} />
                   </DiagramFrame>
                   <KeyFigures items={[
-                    { label: "Observed frequency", value: `${fmt(dop.fObserved)} Hz` },
+                    { label: "Observed frequency", term: "ph-doppler", value: `${fmt(dop.fObserved)} Hz` },
                     { label: "Frequency ratio", value: fmt(dop.ratio), note: "f′/f" },
                     { label: "Wavelength in the medium", value: `${fmt(dop.lambdaMedium)} m`, note: `${fmt(dop.lambdaAtRest)} m at rest` },
                     { label: "Source moving alone", value: `${fmt(dop.fSourceOnly)} Hz` },

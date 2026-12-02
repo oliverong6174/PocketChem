@@ -148,7 +148,7 @@ export default function TranscriptionPage({ openRequest = null, onOpenHandled }:
                 items={[
                   { label: "RNA made", value: `${cur.state.transcribed} of ${model.rna.length} nt` },
                   { label: "5′ cap", value: euk ? (cur.state.capped ? "added" : "not yet") : "none (bacteria)" },
-                  { label: "Introns removed", value: euk ? `${cur.state.introns.filter((s) => s === "removed").length} of ${raw.input.introns.length}` : "none (bacteria)" },
+                  { label: "Introns removed", term: "bio-intron", value: euk ? `${cur.state.introns.filter((s) => s === "removed").length} of ${raw.input.introns.length}` : "none (bacteria)" },
                   { label: "Poly(A) tail", value: euk ? (cur.state.tailed ? "added" : "not yet") : "none (bacteria)" },
                 ]}
               />

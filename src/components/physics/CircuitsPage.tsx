@@ -1,3 +1,4 @@
+import { LibraryTerm } from "../library/LibraryTerm";
 import { useMemo, useState } from "react";
 import "../../styles/generalChem.css";
 import "../../styles/physics.css";
@@ -126,7 +127,7 @@ export default function CircuitsPage({ openRequest = null, onOpenHandled }: Prop
 
               <KeyFigures
                 items={[
-                  { label: "Equivalent resistance", value: formatSI(analysis.equivalent, "Ω"), note: describeStructure(circuit.root) },
+                  { label: "Equivalent resistance", term: "ph-resistance", value: formatSI(analysis.equivalent, "Ω"), note: describeStructure(circuit.root) },
                   { label: "Source current", value: formatSI(analysis.current, "A"), note: `I = V / R_eq = ${fmt(circuit.voltage)} V / ${formatSI(analysis.equivalent, "Ω")}` },
                   { label: "Source power", value: formatSI(analysis.power, "W"), note: "P = V · I" },
                   { label: "Power in the resistors", value: formatSI(analysis.resistors.reduce((s, r) => s + r.power, 0), "W"), note: "equals the source power" },
@@ -166,7 +167,7 @@ export default function CircuitsPage({ openRequest = null, onOpenHandled }: Prop
                 </div>
               </Panel>
 
-              <Panel subtitle="Computed from the same network, shown so you can verify them by hand." title="Kirchhoff's laws and conservation">
+              <Panel subtitle="Computed from the same network, shown so you can verify them by hand." title={<><LibraryTerm id="ph-kirchhoff">Kirchhoff's laws</LibraryTerm> and conservation</>}>
                 <div className="gc-step">
                   <h4>Current law (KCL) at each parallel junction</h4>
                   {analysis.kclJunctions.length === 0 ? <p>No parallel group: every part carries the one source current.</p> : analysis.kclJunctions.map((j) => (

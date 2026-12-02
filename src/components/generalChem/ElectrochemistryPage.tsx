@@ -221,13 +221,13 @@ export default function ElectrochemistryPage({ openRequest = null, onOpenHandled
                 />
               </DiagramFrame>
               <KeyFigures items={[
-                { label: "E° (standard)", value: `${g(galv.E0cell)} V`, note: `E°cathode − E°anode = ${g(galv.cathode.E0)} − (${g(galv.anode.E0)})` },
-                { label: "E (these conditions)", value: `${g(galv.E)} V`, note: "Nernst equation" },
+                { label: "E° (standard)", term: "gc-reduction-potential", value: `${g(galv.E0cell)} V`, note: `E°cathode − E°anode = ${g(galv.cathode.E0)} − (${g(galv.anode.E0)})` },
+                { label: "E (these conditions)", term: "gc-nernst", value: `${g(galv.E)} V`, note: "Nernst equation" },
                 { label: "Electrons n", value: String(galv.n), note: "lowest common multiple of the half-reactions" },
                 { label: "Reaction quotient Q", value: g(galv.Q), note: `log₁₀ Q = ${g(galv.log10Q)}` },
-                { label: "ΔG°", value: `${g(galv.dG0 / 1000)} kJ/mol`, note: "−nFE°" },
+                { label: "ΔG°", term: "gc-gibbs", value: `${g(galv.dG0 / 1000)} kJ/mol`, note: "−nFE°" },
                 { label: "ΔG", value: `${g(galv.dG / 1000)} kJ/mol`, note: "−nFE, under these conditions" },
-                { label: "K", value: Math.abs(galv.log10K) < 300 ? g(Math.exp(galv.lnK)) : `10^${g(galv.log10K, 4)}`, note: `log₁₀ K = ${g(galv.log10K)}` },
+                { label: "K", term: "gc-equilibrium", value: Math.abs(galv.log10K) < 300 ? g(Math.exp(galv.lnK)) : `10^${g(galv.log10K, 4)}`, note: `log₁₀ K = ${g(galv.log10K)}` },
               ]} />
               <Panel subtitle="Each half-reaction is stored as a reduction; the anode half is reversed, and its potential is NOT multiplied by any coefficient." title="Half-cells">
                 <div className="gc-table-scroll">

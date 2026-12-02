@@ -1,3 +1,4 @@
+import { LibraryTerm } from "../library/LibraryTerm";
 import { useMemo, useState } from "react";
 import { RelatedConcepts } from "../ui/RelatedConcepts";
 import "../../styles/generalChem.css";
@@ -123,7 +124,7 @@ export default function KineticsPage({ openRequest = null, onOpenHandled }: Prop
       {/* ------------------------------------------------------------------ model ------------------------------------------------------------------ */}
       {raw.view === "model" && (
         <div className="gc-layout">
-          <Panel className="gc-inputs" subtitle="The order is an assumption of this teaching model. Real orders are measured." title="Rate law">
+          <Panel className="gc-inputs" subtitle="The order is an assumption of this teaching model. Real orders are measured." title={<LibraryTerm id="gc-rate-law">Rate law</LibraryTerm>}>
             <div className="gc-presets" role="group" aria-label="Example systems">
               {MODEL_PRESETS.map((p) => <button className="secondary-button gc-chip" key={p.label} onClick={() => update((c) => ({ ...c, model: { ...p.model }, tNow: 0 }))} type="button">{p.label}</button>)}
             </div>
@@ -139,7 +140,7 @@ export default function KineticsPage({ openRequest = null, onOpenHandled }: Prop
               <>
                 <KeyFigures
                   items={[
-                    { label: "Half-life", value: <span className="gc-big" data-testid="half-life">{f(halfLife(model))} {u}</span>, note: HALF_LIFE_RULE[model.order].split(":")[0] },
+                    { label: "Half-life", term: "gc-half-life", value: <span className="gc-big" data-testid="half-life">{f(halfLife(model))} {u}</span>, note: HALF_LIFE_RULE[model.order].split(":")[0] },
                     { label: `[A] at t = ${f(tNow)} ${u}`, value: `${f(concentrationAt(model, tNow))} mol/L`, note: `${f((concentrationAt(model, tNow) / model.c0) * 100, 3)} % remaining` },
                     { label: "Rate at that time", value: `${f(rateAt(model, tNow))} mol L⁻¹ ${u}⁻¹`, note: `k = ${f(model.k)} ${kUnits(model.order, u)}` },
                     { label: "Linear plot", value: `${linearLabel(model.order)} against t`, note: `slope ${f(linearSlope(model))}${model.order === 1 ? ` ${u}⁻¹` : ""}` },
@@ -377,10 +378,10 @@ export default function KineticsPage({ openRequest = null, onOpenHandled }: Prop
               <>
                 <KeyFigures
                   items={[
-                    { label: "Activation energy", value: <span className="gc-big">{f(arr.EaKJ)} kJ/mol</span>, note: arr.fit && arr.fit.n >= 3 ? `± ${f(arr.fit.EaSEKJ, 2)} (standard error), R² = ${arr.fit.r2.toFixed(4)}` : undefined },
+                    { label: "Activation energy", term: "gc-activation-energy", value: <span className="gc-big">{f(arr.EaKJ)} kJ/mol</span>, note: arr.fit && arr.fit.n >= 3 ? `± ${f(arr.fit.EaSEKJ, 2)} (standard error), R² = ${arr.fit.r2.toFixed(4)}` : undefined },
                     { label: `k at ${f(av.value.T, 4)} K`, value: f(arr.kAtT), note: "same units as the k you entered" },
                     { label: "Per +10 K", value: `× ${f(arr.factor10)}`, note: "factor on k at this temperature" },
-                    { label: "Pre-exponential A", value: f(arr.A), note: "k = A·exp(−Ea/RT)" },
+                    { label: "Pre-exponential A", term: "gc-arrhenius", value: f(arr.A), note: "k = A·exp(−Ea/RT)" },
                   ]}
                 />
                 {(() => {

@@ -198,11 +198,11 @@ export default function EnzymesPage({ openRequest = null, onOpenHandled }: Props
             kOk && app && frac && lwPlot ? (
               <>
                 <KeyFigures items={[
-                  { label: "Velocity v", value: fmt(v), note: inh.type === "none" ? `${percentOfVmax(k.km, k.substrate).toFixed(1)}% of Vmax` : `${((v / v0) * 100).toFixed(1)}% of the uninhibited ${fmt(v0)}` },
-                  { label: "Vmax,app", value: fmt(app.vmaxApp), note: direction(app.vmaxApp, k.vmax) },
-                  { label: "Km,app", value: fmt(app.kmApp), note: direction(app.kmApp, k.km) },
+                  { label: "Velocity v", term: "bc-enzyme-kinetics", value: fmt(v), note: inh.type === "none" ? `${percentOfVmax(k.km, k.substrate).toFixed(1)}% of Vmax` : `${((v / v0) * 100).toFixed(1)}% of the uninhibited ${fmt(v0)}` },
+                  { label: "Vmax,app", term: "bc-vmax", value: fmt(app.vmaxApp), note: direction(app.vmaxApp, k.vmax) },
+                  { label: "Km,app", term: "bc-km", value: fmt(app.kmApp), note: direction(app.kmApp, k.km) },
                   { label: "α, α′", value: `${fmt(al!.alpha)}, ${fmt(al!.alphaPrime)}`, note: "1 + [I]/Ki and 1 + [I]/Ki′" },
-                  ...(cat ? [{ label: "kcat, kcat/Km", value: `${fmt(cat.kcat)}, ${fmt(cat.efficiency)}`, note: "from Vmax/[E]total" }] : []),
+                  ...(cat ? [{ label: "kcat, kcat/Km", term: "bc-catalytic-efficiency", value: `${fmt(cat.kcat)}, ${fmt(cat.efficiency)}`, note: "from Vmax/[E]total" }] : []),
                 ]} />
                 <DiagramFrame caption={`${INH_TEXT[inh.type]} Drag the marker (or use the arrow keys) to change [S]; the readouts and the diagram below follow.`} label="Michaelis–Menten plot" title="Velocity versus substrate concentration">
                   <LineChart
@@ -244,7 +244,7 @@ export default function EnzymesPage({ openRequest = null, onOpenHandled }: Props
           {view === "energy" ? (
             <>
               <KeyFigures items={[
-                { label: "Barrier lowered by", value: `${barrierLoweringKJ(raw.energy.decades).toFixed(1)} kJ/mol`, note: `${raw.energy.decades} decade${raw.energy.decades === 1 ? "" : "s"} faster at 298 K` },
+                { label: "Barrier lowered by", term: "gc-activation-energy", value: `${barrierLoweringKJ(raw.energy.decades).toFixed(1)} kJ/mol`, note: `${raw.energy.decades} decade${raw.energy.decades === 1 ? "" : "s"} faster at 298 K` },
                 { label: "Reaction ΔG°", value: `${raw.energy.deltaG} kJ/mol`, note: "unchanged by the enzyme" },
                 { label: "Equilibrium constant K", value: energy.K >= 1e4 || energy.K < 1e-3 ? energy.K.toExponential(2) : energy.K.toPrecision(3), note: "same with and without catalyst" },
                 { label: "Rate enhancement", value: raw.energy.decades === 0 ? "1×" : `10^${raw.energy.decades}`, note: "forward and reverse both" },

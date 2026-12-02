@@ -1,3 +1,4 @@
+import { LibraryTerm } from "../library/LibraryTerm";
 import { useMemo } from "react";
 import { RelatedConcepts } from "../ui/RelatedConcepts";
 import "../../styles/generalChem.css";
@@ -164,7 +165,7 @@ export default function BondingGeometryPage({ openRequest = null, onOpenHandled 
                 <LewisDiagram mol={m} report={report} showCharges state={state} />
               </DiagramFrame>
               {report.valid ? (
-                <Panel subtitle="One row per atom. The formal charges must sum to the charge of the species." title="Formal charges and octets">
+                <Panel subtitle="One row per atom. The formal charges must sum to the charge of the species." title={<><LibraryTerm id="gc-formal-charge">Formal charges</LibraryTerm> and octets</>}>
                   <div className="gc-table-scroll">
                     <table className="gc-table ph-table" data-testid="fc-table">
                       <thead><tr><th scope="col">Atom</th><th scope="col">V</th><th scope="col">N (nonbonding)</th><th scope="col">B (bonding)</th><th scope="col">FC</th><th scope="col">Electrons around</th><th scope="col">Octet status</th></tr></thead>
@@ -206,8 +207,8 @@ export default function BondingGeometryPage({ openRequest = null, onOpenHandled 
                     { label: "Bonded atoms (X)", value: String(geoOut.value.entry.X) },
                     { label: "Lone pairs (E)", value: String(geoOut.value.entry.E) },
                     { label: "Electron domains", value: String(geoOut.value.entry.domains), note: "a double or triple bond is one domain" },
-                    { label: "Electron-domain geometry", value: geoOut.value.entry.domainGeometry },
-                    { label: "Molecular geometry", value: geoOut.value.entry.molecularGeometry },
+                    { label: "Electron-domain geometry", term: "gc-vsepr", value: geoOut.value.entry.domainGeometry },
+                    { label: "Molecular geometry", term: "gc-molecular-geometry", value: geoOut.value.entry.molecularGeometry },
                     { label: "Ideal bond angles", value: geoOut.value.angleClasses.map((a) => `${a.deg % 1 === 0 ? a.deg : a.deg.toFixed(1)}°`).join(", ") },
                   ]} />
                   <Panel subtitle="Counts of atom pairs at each ideal angle." title="Angles">
@@ -228,7 +229,7 @@ export default function BondingGeometryPage({ openRequest = null, onOpenHandled 
               {bp ? (
                 <KeyFigures items={[
                   { label: `${bp.a} electronegativity`, value: String(bp.ena) }, { label: `${bp.b} electronegativity`, value: String(bp.enb) },
-                  { label: "ΔEN", value: g(bp.delta, 3), note: `cut-offs ${POLARITY_CUTOFFS.nonpolar} and ${POLARITY_CUTOFFS.ionic} are conventions` },
+                  { label: "ΔEN", term: "gc-electronegativity", value: g(bp.delta, 3), note: `cut-offs ${POLARITY_CUTOFFS.nonpolar} and ${POLARITY_CUTOFFS.ionic} are conventions` },
                   { label: "Bond", value: bp.cls, note: bp.moreElectronegative ? `δ− on ${bp.moreElectronegative}` : "no difference" },
                 ]} />
               ) : null}
@@ -254,7 +255,7 @@ export default function BondingGeometryPage({ openRequest = null, onOpenHandled 
                 <p data-testid="hybrid-text">Hybridisation is assigned from the number of electron domains of each atom in structure {structIdx + 1}. It is a bonding model, not something that can be observed, and it does not describe delocalised bonding or O₂ magnetism.</p>
               </Callout>
               {hybKinds.length ? hybKinds.map((k) => <DiagramFrame key={k} label={`${k} hybridisation`} title={`${k} hybrid orbitals`}><HybridDiagram type={k as "sp" | "sp²" | "sp³"} /></DiagramFrame>) : null}
-              <Panel subtitle="σ bonds are end-on overlaps (one per bond); each extra bond order is a π bond from unhybridised p orbitals." title="Atoms, hybrids, σ and π bonds">
+              <Panel subtitle="σ bonds are end-on overlaps (one per bond); each extra bond order is a π bond from unhybridised p orbitals." title={<>Atoms, <LibraryTerm id="gc-hybridization">hybrids</LibraryTerm>, σ and π bonds</>}>
                 <div className="gc-table-scroll">
                   <table className="gc-table ph-table" data-testid="hybrid-table">
                     <thead><tr><th scope="col">Atom</th><th scope="col">Domains</th><th scope="col">Hybrid</th><th scope="col">σ</th><th scope="col">π</th><th scope="col">Note</th></tr></thead>

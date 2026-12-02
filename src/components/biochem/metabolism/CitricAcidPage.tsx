@@ -185,7 +185,7 @@ export default function CitricAcidPage({ openRequest = null, onOpenHandled }: Pr
           {view === "energy" ? (
             <>
               <KeyFigures items={[
-                { label: "NADH", value: String(t.nadh * turns), note: turns === 1 ? "per turn" : "two turns" },
+                { label: "NADH", term: "bc-nadh", value: String(t.nadh * turns), note: turns === 1 ? "per turn" : "two turns" },
                 { label: "FADH₂", value: String(t.fadh2 * turns), note: turns === 1 ? "per turn" : "two turns" },
                 { label: "GTP (ATP equivalent)", value: String(t.gtp * turns), note: "substrate-level" },
                 { label: "CO₂", value: String(t.co2 * turns), note: turns === 1 ? "per turn" : "two turns" },

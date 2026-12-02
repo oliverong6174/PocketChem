@@ -86,7 +86,7 @@ export default function RegulationPage({ openRequest = null, onOpenHandled }: Pr
     ? [{ label: "Repressor", value: lacEv.repressor === "none" ? "absent" : lacEv.repressor === "uninducible" ? "uninducible" : lacEv.copies.some((c) => c.repressorBound) ? "on operator" : "released" }, { label: "cAMP–CRP", value: lacEv.crpActive ? "bound" : "not bound" }, { label: "lacZYA transcription", value: lacEv.transcription.label }, { label: "β-galactosidase", value: lacEv.enzyme.label }]
     : system === "trp"
       ? [{ label: "Operator", value: trpEv.operator }, { label: "Leader", value: trpEv.scenario === "no-ribosome" ? "no ribosome" : trpEv.scenario }, { label: "Terminator", value: trpEv.readthrough === 0 ? "forms" : trpEv.readthrough === 2 ? "does not form" : "forms in some" }, { label: "Expression", value: trpEv.level.label }]
-      : [{ label: "Chromatin", value: eukEv.chromatin }, { label: "Pol II", value: eukEv.polII }, { label: "Prediction", value: eukEv.level.label }];
+      : [{ label: "Chromatin", term: "bio-chromatin", value: eukEv.chromatin }, { label: "Pol II", value: eukEv.polII }, { label: "Prediction", value: eukEv.level.label }];
 
   let inputs: ReactNode;
   if (system === "lac") {

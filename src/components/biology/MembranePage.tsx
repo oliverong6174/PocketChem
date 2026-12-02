@@ -1,3 +1,4 @@
+import { LibraryTerm } from "../library/LibraryTerm";
 import { useMemo, useState } from "react";
 import { RelatedConcepts } from "../ui/RelatedConcepts";
 import { LearningModeSwitch } from "../ui/LearningModeSwitch";
@@ -70,7 +71,7 @@ export default function MembranePage({ openRequest = null, onOpenHandled, onNavi
   const err = (r: { ok: boolean; error?: string }) => (r.ok ? null : (r as { error: string }).error);
   const firstError = err(bilayerOk) ?? err(passiveOk) ?? err(ionsOk) ?? err(osmOk) ?? err(sgltOk);
 
-  let inputs: JSX.Element | null = null, diagram: JSX.Element | null = null, figures: Array<{ label: string; value: string; note?: string }> = [], explore: JSX.Element | null = null, caption = "", title = "", frameLabel = "", steps: JSX.Element | null = null, detail: JSX.Element | null = null;
+  let inputs: JSX.Element | null = null, diagram: JSX.Element | null = null, figures: Array<{ label: string; value: string; note?: string; term?: string }> = [], explore: JSX.Element | null = null, caption = "", title = "", frameLabel = "", steps: JSX.Element | null = null, detail: JSX.Element | null = null;
 
   if (section === "bilayer" && bilayerOk.ok) {
     const f = fluidity(raw.bilayer);
@@ -104,7 +105,7 @@ export default function MembranePage({ openRequest = null, onOpenHandled, onNavi
           <p><strong>Schematic fluidity:</strong> {f.label}</p>
           <p className="c23-note">{FLUIDITY_CAVEAT}</p>
         </Panel>
-        <Panel subtitle="Selective permeability: what the lipid core lets through by itself." title="Permeability of the bilayer">
+        <Panel subtitle="Selective permeability: what the lipid core lets through by itself." title={<>Permeability of the <LibraryTerm id="bio-bilayer">bilayer</LibraryTerm></>}>
           <div className="c23-tablewrap"><table className="c23-table" data-testid="permeability-table"><thead><tr><th scope="col">Solute class</th><th scope="col">Examples</th><th scope="col">Through the lipid</th><th scope="col">Usual route</th></tr></thead>
             <tbody>{PERMEABILITY_CLASSES.map((p) => <tr key={p.id}><th scope="row">{p.label}</th><td>{p.examples}</td><td>{p.bilayer}</td><td>{p.route}</td></tr>)}</tbody></table></div>
         </Panel>
@@ -178,7 +179,7 @@ export default function MembranePage({ openRequest = null, onOpenHandled, onNavi
       </>
     );
     diagram = <><IonScene input={raw.ions} onSelect={(id) => setIons({ selected: (id ?? raw.ions.selected) as typeof raw.ions.selected })} selected={raw.ions.selected} /><VoltageLadder input={raw.ions} /></>;
-    figures = [{ label: `E(${IONS[sel.ion].symbol})`, value: mv(sel.eMv), note: "Nernst, z = " + (sel.z > 0 ? "+" : "−") + Math.abs(sel.z) }, { label: "Membrane voltage Vm", value: mv(e.vmMv), note: raw.ions.vmSource === "ghk" ? "GHK" : "set by hand" }, { label: "Vm − E", value: mv(sel.drivingMv) }, { label: "Open channel", value: sel.direction === "none" ? "no net flow" : `net ${sel.direction}` }];
+    figures = [{ label: `E(${IONS[sel.ion].symbol})`, term: "bio-nernst", value: mv(sel.eMv), note: "Nernst, z = " + (sel.z > 0 ? "+" : "−") + Math.abs(sel.z) }, { label: "Membrane voltage Vm", value: mv(e.vmMv), note: raw.ions.vmSource === "ghk" ? "GHK" : "set by hand" }, { label: "Vm − E", value: mv(sel.drivingMv) }, { label: "Open channel", value: sel.direction === "none" ? "no net flow" : `net ${sel.direction}` }];
     explore = (
       <Panel subtitle="For the selected ion." title="Chemical and electrical driving forces">
         <div className="c23-tablewrap"><table className="c23-table" data-testid="ion-table"><thead><tr><th scope="col">Ion</th><th scope="col">E (mV)</th><th scope="col">Vm − E (mV)</th><th scope="col">Open channel</th></tr></thead>
@@ -246,7 +247,7 @@ export default function MembranePage({ openRequest = null, onOpenHandled, onNavi
           </ul>
         </Panel>
       );
-      detail = <Panel subtitle="Secondary active transport." title="Primary versus secondary active transport"><p data-testid="protein-detail">{PROTEIN_INFO.sglt.text}</p></Panel>;
+      detail = <Panel subtitle="Secondary active transport." title={<>Primary versus secondary <LibraryTerm id="bio-active-transport">active transport</LibraryTerm></>}><p data-testid="protein-detail">{PROTEIN_INFO.sglt.text}</p></Panel>;
     }
     figures = figures.length ? figures : [];
   }

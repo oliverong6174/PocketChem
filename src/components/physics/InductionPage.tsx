@@ -254,7 +254,7 @@ export default function InductionPage({ openRequest = null, onOpenHandled }: Pro
                   { label: "Flux per turn Φ", value: formatSI(zeroNoise(f, xp.B * xp.A), "Wb"), note: "B A cos θ" },
                   { label: "Flux linkage NΦ", value: formatSI(zeroNoise(xp.N * f, xp.N * xp.B * xp.A), "Wb"), note: `N = ${xp.N}` },
                   { label: "Effective area", value: `${fmt(xp.A * Math.cos((xp.thetaDeg * Math.PI) / 180))} m²`, note: "A cos θ, the area facing the field" },
-                  { label: "Maximum flux", value: formatSI(xp.B * xp.A, "Wb"), note: "at θ = 0°" },
+                  { label: "Maximum flux", term: "ph-magnetic-flux", value: formatSI(xp.B * xp.A, "Wb"), note: "at θ = 0°" },
                 ]} />
                 <DiagramFrame caption="Φ against θ, from the same flux function. Drag the marker or use the arrow keys to turn the loop." label="Flux against angle" legend={<Legend items={[{ label: "Φ(θ)", color: "#0b6a72", kind: "line" }]} />} title="Flux against angle">
                   <LineChart
@@ -299,7 +299,7 @@ export default function InductionPage({ openRequest = null, onOpenHandled }: Pro
                   { label: "Time", value: formatSI(tt, "s") },
                   { label: "B · A · θ", value: `${fmt(Bt)} T · ${fmt(At)} m² · ${fmt(th)}°` },
                   { label: "Flux Φ", value: formatSI(zeroNoise(L.flux, Bmax * Amax), "Wb"), note: `linkage NΦ = ${formatSI(zeroNoise(fp.N * L.flux, fp.N * Bmax * Amax), "Wb")}` },
-                  { label: "dΦ/dt", value: formatSI(L.dFluxDt, "Wb/s"), note: L.change },
+                  { label: "dΦ/dt", term: "ph-faraday-law", value: formatSI(L.dFluxDt, "Wb/s"), note: L.change },
                   { label: "EMF ε", value: formatSI(L.emf, "V"), note: "−N dΦ/dt" },
                   { label: "Current", value: fp.closed ? formatSI(L.current, "A") : "none (open)", note: fp.closed ? `${senseWord(sense)}, ε/R` : `would be ${senseWord(sense)}` },
                 ]} />
@@ -341,7 +341,7 @@ export default function InductionPage({ openRequest = null, onOpenHandled }: Pro
                   { label: "Positive end", value: r.positiveEnd, note: "higher potential" },
                   { label: "sin(ψ − α)", value: fmt(r.geometryFactor), note: r.perpendicular ? "rod ⟂ velocity" : "rod not perpendicular" },
                   { label: "Rails current", value: r.rails ? formatSI(r.rails.current, "A") : "—", note: r.rails ? "ε/R" : "needs a perpendicular rod" },
-                  { label: "Braking force", value: r.rails ? formatSI(r.rails.force, "N") : "—", note: "B I L, against v" },
+                  { label: "Braking force", term: "ph-lenz-law", value: r.rails ? formatSI(r.rails.force, "N") : "—", note: "B I L, against v" },
                   { label: "Power", value: r.rails ? formatSI(r.rails.electricalPower, "W") : "—", note: "= F v" },
                 ]} />
                 <div className="ph-charts">
@@ -441,7 +441,7 @@ export default function InductionPage({ openRequest = null, onOpenHandled }: Pro
                 <KeyFigures items={[
                   { label: "Time", value: formatSI(tt, "s"), note: `${fmt(tt / tau)} τ` },
                   { label: "Current i", value: formatSI(s.i, "A"), note: `${fmt(100 * s.progress)} % of the way to ${fmt(iInf)} A` },
-                  { label: "Inductor voltage vL", value: formatSI(s.vL, "V"), note: `L di/dt, di/dt = ${formatSI(s.didt, "A/s")}` },
+                  { label: "Inductor voltage vL", term: "ph-inductance", value: formatSI(s.vL, "V"), note: `L di/dt, di/dt = ${formatSI(s.didt, "A/s")}` },
                   { label: "Resistor voltage vR", value: formatSI(s.vR, "V"), note: "R i" },
                   { label: "Stored energy U", value: formatSI(s.energy, "J"), note: "½ L i²" },
                   { label: "Flux linkage NΦ", value: formatSI(s.linkage, "Wb"), note: "L i" },

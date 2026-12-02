@@ -1,3 +1,4 @@
+import { LibraryTerm } from "../library/LibraryTerm";
 import { useMemo, useState } from "react";
 import "../../styles/generalChem.css";
 import { LineChart, type ChartMarker, type ChartSeries } from "../ui/LineChart";
@@ -217,7 +218,7 @@ export default function EquilibriumPage({ openRequest = null, onOpenHandled }: P
               <KeyFigures
                 items={[
                   { label: "Reaction", value: <span className="gc-reaction">{reactionText(model.system)}</span>, note: kExpressionText(model.system) },
-                  { label: "Q₀ versus K", value: model.result.Q0 === null ? `${q0Description(model.system)} vs ${fmt(model.system.K)}` : `${fmt(model.result.Q0)} vs ${fmt(model.system.K)}`, note: `Net reaction: ${DIR_TEXT[model.result.direction]}` },
+                  { label: "Q₀ versus K", term: "gc-equilibrium", value: model.result.Q0 === null ? `${q0Description(model.system)} vs ${fmt(model.system.K)}` : `${fmt(model.result.Q0)} vs ${fmt(model.system.K)}`, note: `Net reaction: ${DIR_TEXT[model.result.direction]}` },
                   { label: "Reaction extent", value: `${fmt(model.result.xi)} mol/L`, note: `Allowed range ${fmt(model.result.xiMin)} to ${fmt(model.result.xiMax)}` },
                   { label: "Check", value: `Q = ${Number.isFinite(model.result.Qeq) ? fmt(model.result.Qeq) : "—"}`, note: "recomputed from the answer; equals K" },
                 ]}
@@ -324,7 +325,7 @@ export default function EquilibriumPage({ openRequest = null, onOpenHandled }: P
               </Panel>
 
               {kp !== null && (
-                <Panel subtitle="Gas-phase systems only. Concentration basis (mol/L) versus pressure basis (bar)." title="Kc and Kp">
+                <Panel subtitle="Gas-phase systems only. Concentration basis (mol/L) versus pressure basis (bar)." title={<LibraryTerm id="gc-equilibrium">Kc and Kp</LibraryTerm>}>
                   <p className="gc-eq-line">Kp = Kc (RT)<sup>Δν</sup> with R = {R_L_BAR.toFixed(5)} L·bar/(mol·K), Δν = {dn > 0 ? "+" : ""}{dn}, T = {fmt(raw.tempK)} K</p>
                   <p>Kc = {fmt(model.system.K)} → Kp = <strong>{fmt(kp)}</strong> (dimensionless, standard pressure 1 bar, ideal gases). When Δν = 0, Kp = Kc. Kp changes with temperature; this conversion uses the temperature you entered and nothing else.</p>
                 </Panel>
@@ -472,7 +473,7 @@ function ShiftView({ mode, model, outcome, raw, setDisturbance, onApply }: {
           <KeyFigures
             items={[
               { label: "Q right after", value: outcome.QImmediate === null ? "0 or undefined" : fmt(outcome.QImmediate), note: `K = ${fmt(outcome.K)} (unchanged)` },
-              { label: "Net shift", value: outcome.shift === "none" ? "None" : outcome.shift === "forward" ? "To the right" : "To the left", note: outcome.shift === "none" ? "Q = K" : outcome.shift === "forward" ? "Q < K: toward products" : "Q > K: toward reactants" },
+              { label: "Net shift", term: "gc-le-chatelier", value: outcome.shift === "none" ? "None" : outcome.shift === "forward" ? "To the right" : "To the left", note: outcome.shift === "none" ? "Q = K" : outcome.shift === "forward" ? "Q < K: toward products" : "Q > K: toward reactants" },
               { label: "New Q", value: Number.isFinite(outcome.after.Qeq) ? fmt(outcome.after.Qeq) : "—", note: "equals K again" },
             ]}
           />

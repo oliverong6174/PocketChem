@@ -1,3 +1,4 @@
+import { LibraryTerm } from "../library/LibraryTerm";
 import { useMemo } from "react";
 import { RelatedConcepts } from "../ui/RelatedConcepts";
 import { LearningModeSwitch } from "../ui/LearningModeSwitch";
@@ -171,7 +172,7 @@ export default function CellDeathPage({ openRequest = null, onOpenHandled, onNav
               <li><strong>Survival.</strong> Many stresses are tolerated or buffered.</li>
               <li><strong>Repair and recovery.</strong> Damage is fixed and the cell resumes its normal state.</li>
               <li><strong>Cell-cycle arrest.</strong> Checkpoints pause progression (see Cell cycle &amp; checkpoints). Arrest can be transient or permanent (senescence).</li>
-              <li><strong>Apoptosis.</strong> A regulated, caspase-executed death: intrinsic (mitochondrial) or extrinsic (death-receptor).</li>
+              <li><strong><LibraryTerm id="bio-apoptosis">Apoptosis</LibraryTerm>.</strong> A regulated, caspase-executed death: intrinsic (mitochondrial) or extrinsic (death-receptor).</li>
               <li><strong>Autophagy.</strong> Lysosomal recycling of cellular components. It is not a form of apoptosis and does not by itself kill the cell.</li>
               <li><strong>Other regulated death</strong> (for example necroptosis, pyroptosis, ferroptosis) is mentioned for comparison and not modelled.</li>
             </ul>
@@ -224,7 +225,7 @@ export default function CellDeathPage({ openRequest = null, onOpenHandled, onNav
         <div className="gc-layout">
           <div className="gc-inputs">{stimuli}</div>
           <div className="gc-stage">
-            <Panel subtitle="Initiator caspases are activated on platforms; executioner caspases are activated by cleavage and act on many substrates." title="Initiator and executioner caspases">
+            <Panel subtitle="Initiator caspases are activated on platforms; executioner caspases are activated by cleavage and act on many substrates." title={<>Initiator and executioner <LibraryTerm id="bio-caspases">caspases</LibraryTerm></>}>
               <div className="c23-tablewrap"><table className="c23-table" data-testid="caspase-table">
                 <thead><tr><th scope="col">Caspase</th><th scope="col">Kind</th><th scope="col">Platform</th><th scope="col">Activation</th><th scope="col">State now</th></tr></thead>
                 <tbody>{CASPASES.map((c) => <tr key={c.id}><th scope="row">{c.name}</th><td>{c.kind}</td><td>{c.platform}</td><td>{c.activation}</td><td data-testid={`caspase-state-${c.id}`}>{apEv.values[c.id === "casp3" || c.id === "casp7" ? "casp37" : c.id] ? "active" : "inactive"}</td></tr>)}</tbody>

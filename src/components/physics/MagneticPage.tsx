@@ -321,7 +321,7 @@ export default function MagneticPage({ openRequest = null, onOpenHandled }: Prop
                 />
               </DiagramFrame>
               <KeyFigures items={[
-                { label: "Field B at P", value: formatSI(wf.magnitude, "T"), note: `Bx = ${fmt(wf.B.x * 1e3)} mT, By = ${fmt(wf.B.y * 1e3)} mT` },
+                { label: "Field B at P", term: "ph-magnetic", value: formatSI(wf.magnitude, "T"), note: `Bx = ${fmt(wf.B.x * 1e3)} mT, By = ${fmt(wf.B.y * 1e3)} mT` },
                 { label: "Direction", value: directionWords(wf.B), note: "in the plane of the screen" },
                 ...(v.wires.length === 1 ? [{ label: "Distance from the wire", value: formatSI(Math.hypot(v.probe.x - v.wires[0].x, v.probe.y - v.wires[0].y), "m"), note: "B = μ₀I/(2πr)" }] : []),
                 { label: "Wires", value: String(v.wires.length), note: "added as vectors" },
@@ -392,7 +392,7 @@ export default function MagneticPage({ openRequest = null, onOpenHandled }: Prop
                 <VectorDiagram items={lzItems} title="Velocity, magnetic field and Lorentz force of a moving charge" />
               </DiagramFrame>
               <KeyFigures items={[
-                { label: "Magnetic force qv × B", value: formatSI(norm3(Fm), "N"), note: fmtVecSI([Fm.x, Fm.y, Fm.z], "N") },
+                { label: "Magnetic force qv × B", term: "ph-lorentz-force", value: formatSI(norm3(Fm), "N"), note: fmtVecSI([Fm.x, Fm.y, Fm.z], "N") },
                 ...(norm3(lz.E) > 0 ? [{ label: "Electric force qE", value: formatSI(norm3({ x: lz.E.x * lz.q, y: lz.E.y * lz.q, z: lz.E.z * lz.q }), "N"), note: "adds to the magnetic force" }] : []),
                 { label: "Total force", value: formatSI(norm3(Ftot), "N"), note: fmtVecSI([Ftot.x, Ftot.y, Ftot.z], "N") },
                 { label: "Angle between v and B", value: safeAngle(lz.v, lz.B) === null ? "undefined" : `${fmt(safeAngle(lz.v, lz.B) as number)}°`, note: safeAngle(lz.v, lz.B) === null ? "v or B is zero, so F = 0" : `|q|vB sin θ = ${formatSI(magneticMagnitude(lz.q, norm3(lz.v), norm3(lz.B), safeAngle(lz.v, lz.B) as number), "N")}` },

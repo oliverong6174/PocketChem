@@ -1,3 +1,4 @@
+import { LibraryTerm } from "../../library/LibraryTerm";
 import { useMemo, useState } from "react";
 import { ProvenancePanel } from "./ProvenancePanel";
 import { LearningModeSwitch } from "../../ui/LearningModeSwitch";
@@ -138,7 +139,7 @@ export default function GlycolysisPage({ openRequest = null, onOpenHandled }: Pr
             <>
               <RegulationPanel enzymeIds={["hk", "pfk1", "pk"]} onChange={(s) => set({ signals: s })} signalIds={["atp", "amp", "f26bp", "g6p"]} signals={raw.signals} />
               <Callout tone="info" title="Direct versus indirect">
-                <p>ATP, AMP, fructose 2,6-bisphosphate and G6P bind the enzymes directly (allosteric or product feedback). Hormonal effects such as insulin raising fructose 2,6-bisphosphate in liver are indirect and are represented only through that signal. Muscle and liver differ; this is a teaching model, not a flux prediction.</p>
+                <p>ATP, AMP, fructose 2,6-bisphosphate and G6P bind the enzymes directly (<LibraryTerm id="bc-allosteric-regulation">allosteric</LibraryTerm> or product feedback). Hormonal effects such as insulin raising fructose 2,6-bisphosphate in liver are indirect and are represented only through that signal. Muscle and liver differ; this is a teaching model, not a flux prediction.</p>
               </Callout>
             </>
           ) : null}

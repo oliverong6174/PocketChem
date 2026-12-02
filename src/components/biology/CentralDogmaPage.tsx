@@ -1,3 +1,4 @@
+import { LibraryTerm } from "../library/LibraryTerm";
 import { useEffect, useMemo, useState } from "react";
 import { RelatedConcepts } from "../ui/RelatedConcepts";
 import { LearningModeSwitch } from "../ui/LearningModeSwitch";
@@ -45,7 +46,7 @@ function CodonLadder({ coding, tr, other, label }: { coding: string; tr: Transla
 
 function FramesPanel({ a }: { a: DogmaAnalysis }) {
   return (
-    <Panel subtitle="The same mRNA read three ways. Only the frame that starts at the first AUG gives this gene's peptide." title="Reading frames">
+    <Panel subtitle="The same mRNA read three ways. Only the frame that starts at the first AUG gives this gene's peptide." title={<LibraryTerm id="bio-reading-frame">Reading frames</LibraryTerm>}>
       <dl className="bio-seqline" data-testid="frames">
         {([0, 1, 2] as const).map((f) => {
           const r = translateFrame(a.mrna, f);

@@ -219,7 +219,7 @@ export default function AminoAcidsPage({ openRequest = null, onOpenHandled }: Pr
                 <>
                   <KeyFigures items={[
                     { label: "Net charge", value: q.toFixed(2), note: form.name },
-                    { label: "Isoelectric point", value: pI.toFixed(2), note: "neutral overall" },
+                    { label: "Isoelectric point", term: "bc-isoelectric-point", value: pI.toFixed(2), note: "neutral overall" },
                     { label: "Dominant form", value: form.charge > 0 ? "+" : form.charge < 0 ? "−" : "0", note: form.note },
                   ]} />
                   <DiagramFrame caption="Net charge of the free amino acid against pH. The marker is your pH; the dashed levels are the pKa values and the isoelectric point (pI) is where the curve crosses zero." label="Titration charge curve" title="Net charge versus pH">

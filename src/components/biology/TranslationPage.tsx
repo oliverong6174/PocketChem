@@ -1,3 +1,4 @@
+import { LibraryTerm } from "../library/LibraryTerm";
 import { useEffect, useMemo, useState } from "react";
 import { takeHandoff } from "../../utils/biology/handoff16";
 import { prepareMrnaContext } from "../../utils/concepts/context";
@@ -155,13 +156,13 @@ export default function TranslationPage({ openRequest = null, onOpenHandled, onO
               </DiagramFrame>
               <KeyFigures
                 items={[
-                  { label: "Codon in the A site", value: aCodon ?? (cur.phase === "termination" ? "stop codon" : "—"), note: cur.sites.A?.aaName ?? undefined },
+                  { label: "Codon in the A site", term: "bio-codon", value: aCodon ?? (cur.phase === "termination" ? "stop codon" : "—"), note: cur.sites.A?.aaName ?? undefined },
                   { label: "Peptide so far", value: cur.peptide ? `${cur.peptide.length} aa` : "0 aa", note: cur.peptide.length > 24 ? `${cur.peptide.slice(0, 24)}…` : cur.peptide },
                   { label: "Initiator", value: bact ? "fMet-tRNA" : "Met-tRNAi" },
                   { label: "Factors in action", value: cur.factors.length ? cur.factors.join(", ") : "none" },
                 ]}
               />
-              <Panel subtitle="Codons of the chosen reading frame, from the start codon." title="Reading frame" >
+              <Panel subtitle="Codons of the chosen reading frame, from the start codon." title={<LibraryTerm id="bio-reading-frame">Reading frame</LibraryTerm>} >
                 <div className="bio-codon-strip" data-testid="codon-strip">
                   {model.translation?.codons.map((c, i) => <span className={`bio-codon-chip${i === 0 ? " start" : ""}${c.kind === "stop" ? " stop" : ""}${(c.start === (model.start as number) + 3 * cur.codonIndex) ? " here" : ""}`} key={c.start}>{c.codon}</span>)}
                   {model.translation && model.translation.leftover ? <span className="bio-codon-chip">{model.translation.leftover}</span> : null}

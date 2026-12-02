@@ -116,8 +116,8 @@ export default function ElectronTransportPage({ openRequest = null, onOpenHandle
                 </div>
               ) : <Callout tone="info" title="Inspect a part"><p>Select a complex, coenzyme Q, cytochrome c or ATP synthase in the diagram.</p></Callout>}
               <KeyFigures items={[
-                { label: "H⁺ pumped per electron pair", value: String(pumped), note: outcome.donors.map((d) => `${DONORS[d.donor].short} ${d.flows ? d.protonsPerPair : "blocked"}`).join(", ") },
-                { label: "Estimated ATP per pair", value: outcome.donors.filter((d) => d.flows).map((d) => atpEstimate(d.donor)).join(" + ") || "0", note: `estimate: H⁺ ÷ ${OXPHOS_ASSUMPTIONS.protonsPerAtp}` },
+                { label: "H⁺ pumped per electron pair", term: "bc-chemiosmosis", value: String(pumped), note: outcome.donors.map((d) => `${DONORS[d.donor].short} ${d.flows ? d.protonsPerPair : "blocked"}`).join(", ") },
+                { label: "Estimated ATP per pair", term: "bc-oxphos", value: outcome.donors.filter((d) => d.flows).map((d) => atpEstimate(d.donor)).join(" + ") || "0", note: `estimate: H⁺ ÷ ${OXPHOS_ASSUMPTIONS.protonsPerAtp}` },
               ]} />
               {view === "inhibitors" ? (
                 <>

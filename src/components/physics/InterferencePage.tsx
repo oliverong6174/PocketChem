@@ -149,11 +149,11 @@ export default function InterferencePage({ openRequest = null, onOpenHandled }: 
               <KeyFigures items={[
                 { label: "Probe position", value: `${fmt(probeShown * 1000)} mm`, note: "drag the graph marker" },
                 { label: "Intensity at the probe", value: fmt(probeI), note: "relative to the centre (I/I₀)" },
-                ...(delta !== null ? [{ label: "Path difference", value: `${fmt(delta)} λ`, note: Math.abs(delta - Math.round(delta)) < 0.02 ? "d sinθ: whole number, in step" : Math.abs(Math.abs(delta % 1) - 0.5) < 0.02 ? "d sinθ: half-integer, out of step" : "d sinθ: in between" }] : []),
+                ...(delta !== null ? [{ label: "Path difference", term: "ph-interference", value: `${fmt(delta)} λ`, note: Math.abs(delta - Math.round(delta)) < 0.02 ? "d sinθ: whole number, in step" : Math.abs(Math.abs(delta % 1) - 0.5) < 0.02 ? "d sinθ: half-integer, out of step" : "d sinθ: in between" }] : []),
                 ...(s.N > 1 ? [{ label: "Fringe spacing", value: formatSI(summary.fringeSpacing as number, "m"), note: "λL/d, small-angle" }] : []),
                 { label: "Central maximum edge", value: summary.centralHalfWidth === null ? "none" : `±${formatSI(summary.centralHalfWidth, "m")}`, note: "first minimum, a sinθ = λ" },
                 ...(s.N > 1 ? [{ label: "Fringes in the central peak", value: String(summary.fringesInCentral) }, { label: "Highest order", value: String(summary.maxOrder) }, { label: "Secondary maxima", value: String(summary.secondaryMaxima), note: "between principal maxima" }] : []),
-                { label: "Fresnel number", value: fmt(summary.fresnel), note: `valid below ${SLIT_LIMITS.maxFresnel}` },
+                { label: "Fresnel number", term: "ph-diffraction", value: fmt(summary.fresnel), note: `valid below ${SLIT_LIMITS.maxFresnel}` },
               ]} />
               {s.N > 1 ? (
                 <Panel subtitle="Interference orders m = 1, 2, 3… on one side; the pattern is symmetric." title="Orders">

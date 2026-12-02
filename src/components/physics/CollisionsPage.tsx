@@ -1,3 +1,4 @@
+import { LibraryTerm } from "../library/LibraryTerm";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "../../styles/generalChem.css";
 import "../../styles/physics.css";
@@ -167,9 +168,9 @@ export default function CollisionsPage({ openRequest = null, onOpenHandled }: Pr
                   { label: "Time", value: `${fmt(t)} s`, note: now.after ? "after the collision" : result.collides ? "before the collision" : "no collision" },
                   { label: "Velocity of A", value: `${fmt(now.vA)} m/s`, note: `p = ${fmt(now.pA)} kg·m/s` },
                   { label: "Velocity of B", value: `${fmt(now.vB)} m/s`, note: `p = ${fmt(now.pB)} kg·m/s` },
-                  { label: "Total momentum", value: `${fmt(now.p)} kg·m/s`, note: "conserved" },
+                  { label: "Total momentum", term: "ph-momentum", value: `${fmt(now.p)} kg·m/s`, note: "conserved" },
                   { label: "Total kinetic energy", value: formatSI(now.KE, "J") },
-                  { label: "Centre-of-mass velocity", value: `${fmt(result.vcm)} m/s`, note: "unchanged by the collision" },
+                  { label: "Centre-of-mass velocity", term: "ph-centre-of-mass", value: `${fmt(result.vcm)} m/s`, note: "unchanged by the collision" },
                 ]}
               />
 
@@ -187,7 +188,7 @@ export default function CollisionsPage({ openRequest = null, onOpenHandled }: Pr
                 <p className="gc-eq-line" data-testid="ke-loss">Kinetic energy lost: {formatSI(result.lossJ, "J")} ({fmt(100 * result.lossFraction)} %) = ½μ(1 − e²)(vA − vB)² with μ = {fmt(mu)} kg</p>
               </Panel>
 
-              <Panel subtitle="Impulse is the change in momentum. The collision itself is idealised as instantaneous." title="Impulse">
+              <Panel subtitle="Impulse is the change in momentum. The collision itself is idealised as instantaneous." title={<LibraryTerm id="ph-impulse">Impulse</LibraryTerm>}>
                 {result.collides ? (
                   <>
                     <p className="gc-eq-line" data-testid="impulse">J on B = Δp_B = m_B(v_B′ − v_B) = {fmt(input.mB)} × ({fmt(result.vB2)} − {fmt(input.vB)}) = {fmt(result.dpB)} N·s; on A: Δp_A = {fmt(result.dpA)} N·s (equal and opposite)</p>

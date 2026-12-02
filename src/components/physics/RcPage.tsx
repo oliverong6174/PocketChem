@@ -159,14 +159,14 @@ export default function RcPage({ openRequest = null, onOpenHandled }: Props) {
               <KeyFigures
                 items={[
                   { label: "Time", value: formatSI(now.t, "s"), note: `${fmt(now.t / tau)} τ` },
-                  { label: "Capacitor voltage vC", value: `${fmt(now.vC)} V`, note: `${fmt(100 * now.progress)} % of the way to ${fmt(p.Vs)} V` },
+                  { label: "Capacitor voltage vC", term: "ph-capacitance", value: `${fmt(now.vC)} V`, note: `${fmt(100 * now.progress)} % of the way to ${fmt(p.Vs)} V` },
                   { label: "Current i", value: formatSI(now.i, "A"), note: `vR = ${fmt(now.vR)} V` },
                   { label: "Stored energy", value: formatSI(now.energy, "J"), note: "U = ½CvC²" },
                 ]}
               />
               <KeyFigures
                 items={[
-                  { label: "Time constant τ = RC", value: formatSI(tau, "s"), note: `${formatSI(p.R, "Ω")} × ${formatSI(p.C, "F")}` },
+                  { label: "Time constant τ = RC", term: "ph-rc", value: formatSI(tau, "s"), note: `${formatSI(p.R, "Ω")} × ${formatSI(p.C, "F")}` },
                   { label: "Initial current i(0)", value: formatSI(sum.I0, "A"), note: "(Vs − V₀)/R" },
                   { label: "Half-way time", value: formatSI(sum.halfTime, "s"), note: "τ ln 2" },
                   { label: "99 % settled", value: formatSI(sum.settle99, "s"), note: "τ ln 100 ≈ 4.6 τ" },
