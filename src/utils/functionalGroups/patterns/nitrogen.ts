@@ -227,6 +227,7 @@ export const nitrogenGroups: FunctionalGroupPattern[] = [
   suffix: "Never suffix",
   prefix: "azido",
   equivalentNames: ["organic azide", "azido group"],
+  alternateDrawingOf: "Azide",
   smarts: "[!#1][N-;D2][N+;D2]#[N;D1]",
   displaySmarts: "[N-;D2][N+;D2]#[N;D1]",
   mcatNote:

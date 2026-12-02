@@ -8,9 +8,25 @@ function hasDoubleBondedOxygen(parsedMol: ParsedMol, atomIndex: number) {
   });
 }
 
+/**
+ * The nitrogen bonded to the carbon in an azide, R-N-N-N, in either resonance drawing. R-N=[N+]=[N-] already has a
+ * multiple bond; R-[N-]-[N+]#N does not, and must not be read as an amine with a stray nitrogen attached.
+ */
+function startsAzideChain(parsedMol: ParsedMol, nitrogenIndex: number) {
+  return (parsedMol.adjacency.get(nitrogenIndex) ?? []).some((bond) => {
+    const second = getOtherAtom(bond, nitrogenIndex);
+    if (parsedMol.atoms[second]?.element !== "N" || (parsedMol.atoms[second]?.charge ?? 0) <= 0) return false;
+    return (parsedMol.adjacency.get(second) ?? []).some((next) => {
+      const third = getOtherAtom(next, second);
+      return third !== nitrogenIndex && parsedMol.atoms[third]?.element === "N";
+    });
+  });
+}
+
 export function isSimpleAmineNitrogen(parsedMol: ParsedMol, nitrogenIndex: number) {
   const nitrogen = parsedMol.atoms[nitrogenIndex];
   if (!nitrogen || nitrogen.element !== "N" || nitrogen.charge > 0) return false;
+  if (startsAzideChain(parsedMol, nitrogenIndex)) return false;
 
   const bonds = parsedMol.adjacency.get(nitrogenIndex) ?? [];
   if (bonds.some((bond) => bond.bondOrder > 1)) return false;

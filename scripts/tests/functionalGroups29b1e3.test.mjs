@@ -41,7 +41,7 @@ describe("acyl azide", () => {
   });
 });
 
-test("the only remaining validator error is the intentional two-drawing Azide pair", () => {
+test("the validator reports no error for the intentional two-drawing Azide pair", () => {
   const { errors } = V.validateFunctionalGroupPatterns(Patterns.FUNCTIONAL_GROUPS);
-  assert.deepEqual(errors.map((e) => `${e.message}: ${e.groupName}`), ["Duplicate functional group name: Azide"]);
+  assert.deepEqual(errors.map((e) => `${e.message}: ${e.groupName}`), []);
 });

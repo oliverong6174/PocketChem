@@ -36,12 +36,32 @@ export function validateFunctionalGroupPatterns(
 ) {
   const issues: ValidationIssue[] = [];
 
-  const names = groups.map((group) => group.name);
-  const duplicateNames = findDuplicates(names);
-
-  duplicateNames.forEach((name) =>
-    addIssue(issues, "error", "Duplicate functional group name", name)
-  );
+  // A repeated name is an error unless every later definition declares itself an alternate drawing of the first
+  // (alternateDrawingOf) and detects with a different pattern. Two definitions with the same name and no such
+  // declaration, or an alternate whose pattern repeats an earlier one, are still duplicates.
+  const firstByName = new Map<string, FunctionalGroupPattern>();
+  const patternsByName = new Map<string, Set<string>>();
+  const reportedNames = new Set<string>();
+  for (const group of groups) {
+    const first = firstByName.get(group.name);
+    if (!first) {
+      firstByName.set(group.name, group);
+      patternsByName.set(group.name, new Set([group.smarts]));
+      continue;
+    }
+    const declared = group.alternateDrawingOf === group.name;
+    const distinct = !patternsByName.get(group.name)?.has(group.smarts);
+    if (!(declared && distinct) && !reportedNames.has(group.name)) {
+      reportedNames.add(group.name);
+      addIssue(issues, "error", "Duplicate functional group name", group.name);
+    }
+    patternsByName.get(group.name)?.add(group.smarts);
+  }
+  for (const group of groups) {
+    if (group.alternateDrawingOf !== undefined && (group.alternateDrawingOf !== group.name || firstByName.get(group.name) === group)) {
+      addIssue(issues, "error", "alternateDrawingOf must name an earlier definition with the same name", group.name);
+    }
+  }
 
   const smarts = groups.map((group) => group.smarts).filter(Boolean);
   const duplicateSmarts = findDuplicates(smarts);

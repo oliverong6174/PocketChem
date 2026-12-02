@@ -677,6 +677,15 @@ function isAlreadyRepresentedByNamingFeature(
       );
     }
 
+    if (feature.type === "acylAzide") {
+      return isAcylAzideNitrogenSubstituent(
+        parsedMol,
+        parentAtom,
+        otherAtom,
+        connectingBond
+      );
+    }
+
     if (
       feature.type === "sulfonicAcid" ||
       feature.type === "sulfinicAcid" ||
@@ -883,6 +892,40 @@ function isAcidHalideSubstituent(
     element === "Br" ||
     element === "I"
   );
+}
+
+/**
+ * The nitrogen of an acyl azide, R-C(=O)-N-N-N. The "oyl azide" suffix already names the whole N3 group, so it is not
+ * also an "azido" substituent on the same carbon. Whatever resonance drawing is used (N=[N+]=[N-] or [N-][N+]#N), the
+ * test is the same: a single bond from a carbonyl carbon to a nitrogen that begins an N-N-N chain.
+ */
+function isAcylAzideNitrogenSubstituent(
+  parsedMol: ParsedMol,
+  parentAtom: number,
+  otherAtom: number,
+  connectingBond: ParsedBond
+) {
+  if (connectingBond.bondOrder !== 1) return false;
+  if (parsedMol.atoms[otherAtom]?.element !== "N") return false;
+
+  const hasCarbonylOxygen = (parsedMol.adjacency.get(parentAtom) ?? []).some(
+    (bond) =>
+      bond.bondOrder === 2 &&
+      parsedMol.atoms[getOtherAtom(bond, parentAtom)]?.element === "O"
+  );
+  if (!hasCarbonylOxygen) return false;
+
+  return (parsedMol.adjacency.get(otherAtom) ?? [])
+    .map((bond) => getOtherAtom(bond, otherAtom))
+    .filter(
+      (second) => second !== parentAtom && parsedMol.atoms[second]?.element === "N"
+    )
+    .some((second) =>
+      (parsedMol.adjacency.get(second) ?? []).some((bond) => {
+        const third = getOtherAtom(bond, second);
+        return third !== otherAtom && parsedMol.atoms[third]?.element === "N";
+      })
+    );
 }
 
 export function hasComplexSubstituent(substituents: Substituent[]) {

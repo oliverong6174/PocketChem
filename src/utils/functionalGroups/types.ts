@@ -36,6 +36,11 @@ export type FunctionalGroupPattern = Omit<
   smarts: string;
   displaySmarts?: string;
   category?: ChemicalPatternCategory;
+  /**
+   * Set on a second definition that draws the same group another way (the other resonance form of an azide). The name
+   * is then deliberately shared with the first definition; the validator accepts that only when this field names it.
+   */
+  alternateDrawingOf?: string;
 };
 
 export type FunctionalGroupHierarchy = {
