@@ -15,6 +15,7 @@
     useState,
     type KeyboardEvent as ReactKeyboardEvent,
   } from "react";
+import { LibraryTerm } from "./components/library/LibraryTerm";
 import { readKetcherStructureSnapshot } from "./utils/ketcherSnapshot";
   import MoleculeDrawer, { type DrawerSelection, type KetcherApi, type MoleculeDrawerHandle } from "./components/MoleculeDrawer";
   import HistoryControls from "./components/ui/HistoryControls";
@@ -778,18 +779,31 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
     };
     const openDestinationRef = useRef(openDestination);
     useEffect(() => { openDestinationRef.current = openDestination; });
-    const navigation = useMemo(() => ({ openDestination: (destination: ConceptDestination) => openDestinationRef.current(destination), openSearch }), [openSearch]);
+    const openLibraryEntryRef = useRef<(entryId: string, opener?: HTMLElement | null) => void>(() => undefined);
+    const navigation = useMemo(() => ({
+      openDestination: (destination: ConceptDestination) => openDestinationRef.current(destination),
+      openSearch,
+      openLibraryEntry: (entryId: string, opener?: HTMLElement | null) => openLibraryEntryRef.current(entryId, opener),
+    }), [openSearch]);
     useShortcut(SHORTCUTS.search, () => openSearch());
 
     // ---- Library ---------------------------------------------------------------------------------
-    const openLibrary = (entryId: string | null = null) => {
-      if (!library) workspaceScroll.current = window.scrollY;
+    // The control (a contextual term) that opened the Library: it regains focus when the tool behind comes back.
+    const libraryOpener = useRef<HTMLElement | null>(null);
+    const openLibrary = (entryId: string | null = null, opener: HTMLElement | null = null) => {
+      if (!library) { workspaceScroll.current = window.scrollY; libraryOpener.current = opener; }
       switchRequestRef.current += 1; // a tool switch still in progress must not close what was just opened
       setLibrary({ entryId });
     };
+    useEffect(() => { openLibraryEntryRef.current = (entryId, opener) => openLibrary(entryId, opener ?? null); });
     const libraryWasOpen = useRef(Boolean(library));
     useEffect(() => {
-      if (!library && libraryWasOpen.current) window.scrollTo(0, workspaceScroll.current);
+      if (!library && libraryWasOpen.current) {
+        window.scrollTo(0, workspaceScroll.current);
+        const opener = libraryOpener.current;
+        libraryOpener.current = null;
+        if (opener?.isConnected && opener.getClientRects().length > 0) opener.focus({ preventScroll: true });
+      }
       libraryWasOpen.current = Boolean(library);
     }, [library]);
 
@@ -1791,7 +1805,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
           )}
 
           <p>
-            <strong>Hybridization:</strong> {" "}
+            <strong><LibraryTerm id="gc-hybridization">Hybridization</LibraryTerm>:</strong> {" "}
             {currentAnnotationItem.atom.hybridization}
           </p>
 
@@ -1806,7 +1820,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
                 {currentAnnotationItem.atom.lonePairInfo.orbital}
               </p>
               <p>
-                <strong>Resonance participation:</strong> {" "}
+                <strong><LibraryTerm id="gc-resonance">Resonance</LibraryTerm> participation:</strong> {" "}
                 {currentAnnotationItem.atom.lonePairInfo.participatesInResonance
                   ? "Yes"
                   : "No"}
@@ -1882,7 +1896,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
             {currentAnnotationItem.chirality.element}
           </h3>
 
-          <p className="selected-note">Selected stereocenter</p>
+          <p className="selected-note">Selected <LibraryTerm id="org-stereocentre">stereocenter</LibraryTerm></p>
 
           <p>
             <strong>Configuration:</strong> {" "}
@@ -2583,7 +2597,7 @@ const InductionPage = lazy(() => import("./components/physics/InductionPage"));
             <div className="dashboard-panel-scroll" role="tabpanel" id={`properties-panel-${analysisPanel}`} aria-labelledby={`properties-tab-${analysisPanel}`} tabIndex={0}>
               {analysisPanel === "overview" && (
                 <div className="dashboard-panel">
-                  {moleculeIdentity ? <section className="pr-overview-science"><h4>Reactivity at a glance</h4><p><strong>Aromaticity:</strong> {aromaticityOverview?.result?.summary ?? "Reading ring systems…"} <button type="button" onClick={() => setAnalysisPanel("aromaticity")}>Inspect rings</button></p><p><strong>Acid/Base:</strong> {acidityResults.length} acidic and {basicityResults.length} basic sites. {acidityResults[0] ? <>Strongest acid: {acidityResults[0].acidicSite}, est. pKa {acidityResults[0].estimatedPkaRange.join("–")}.</> : null} <button type="button" onClick={() => setAnalysisPanel("acidBase")}>Inspect sites</button></p></section> : null}
+                  {moleculeIdentity ? <section className="pr-overview-science"><h4>Reactivity at a glance</h4><p><strong><LibraryTerm id="org-aromaticity">Aromaticity</LibraryTerm>:</strong> {aromaticityOverview?.result?.summary ?? "Reading ring systems…"} <button type="button" onClick={() => setAnalysisPanel("aromaticity")}>Inspect rings</button></p><p><strong>Acid/Base:</strong> {acidityResults.length} acidic and {basicityResults.length} basic sites. {acidityResults[0] ? <>Strongest acid: {acidityResults[0].acidicSite}, est. <LibraryTerm id="org-pka">pKa</LibraryTerm> {acidityResults[0].estimatedPkaRange.join("–")}.</> : null} <button type="button" onClick={() => setAnalysisPanel("acidBase")}>Inspect sites</button></p></section> : null}
                   {moleculeIdentity ? (
                     <PropertiesSummary groups={propertyGroups} identity={moleculeIdentity} info={PROPERTY_INFO} smiles={smiles} stereocenters={propertyStereocenters} />
                   ) : (

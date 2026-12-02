@@ -1,3 +1,4 @@
+import { LibraryTerm } from "../library/LibraryTerm";
 import { useId, type ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
 
@@ -239,6 +240,8 @@ export interface Figure {
   label: string;
   value: ReactNode;
   note?: ReactNode;
+  /** A Library entry id: the label then explains itself when activated. */
+  term?: string;
 }
 
 export function KeyFigures({ items }: { items: Figure[] }) {
@@ -246,7 +249,7 @@ export function KeyFigures({ items }: { items: Figure[] }) {
     <dl className="ui-figures">
       {items.map((item) => (
         <div className="ui-figure" key={item.label}>
-          <dt>{item.label}</dt>
+          <dt>{item.term ? <LibraryTerm id={item.term}>{item.label}</LibraryTerm> : item.label}</dt>
           <dd>
             {item.value}
             {item.note ? <small>{item.note}</small> : null}

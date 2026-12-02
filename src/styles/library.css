@@ -96,3 +96,32 @@
 .lib-medium { fill: var(--accent-soft); }
 
 .concept-library { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+/* Stage 29B-1E-4: contextual terms. A restrained dotted underline marks a term that explains itself; no icon or badge. */
+/* Doubled class: tool styles such as ".pr-overview-science button" must not give a term padding, height or a box. */
+.lib-term.lib-term { display: inline; min-width: 0; min-height: 0; margin: 0; padding: 0; color: inherit; background: none; border: 0; border-radius: 0; box-shadow: none; text-decoration: underline dotted var(--text-faint) 1px; text-underline-offset: 3px; font: inherit; line-height: inherit; letter-spacing: inherit; text-align: inherit; text-transform: none; cursor: pointer; touch-action: manipulation; }
+.lib-term.lib-term:hover, .lib-term.lib-term[aria-expanded="true"] { color: var(--text-strong); background: none; text-decoration: underline solid var(--accent) 1px; text-underline-offset: 3px; }
+.lib-term.lib-term:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+@media (pointer: coarse) {
+  .lib-term { position: relative; }
+  .lib-term::after { content: ""; position: absolute; inset: -12px -4px; } /* a touch target that is not the width of the word */
+}
+.lib-term-panel { position: fixed; z-index: var(--z-menu); display: grid; gap: var(--sp-2); box-sizing: border-box; overflow: auto; padding: var(--sp-3); color: var(--text); background: var(--surface-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-2); font-size: 0.9rem; line-height: 1.45; text-align: left; font-weight: 400; text-transform: none; letter-spacing: 0; overscroll-behavior: contain; }
+.lib-term-panel:focus { outline: none; }
+.lib-term-panel:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.lib-term-panel.is-sheet { left: 0; right: 0; bottom: 0; max-height: min(70dvh, 520px); border-radius: var(--radius-lg) var(--radius-lg) 0 0; border-bottom: 0; padding-bottom: calc(var(--sp-3) + env(safe-area-inset-bottom, 0px)); z-index: var(--z-dialog); }
+.lib-term-name { margin: 0; color: var(--text-strong); font-family: var(--font-display); font-size: 1rem; }
+.lib-term-definition { margin: 0; }
+.lib-term-loading { margin: 0; color: var(--text-muted); }
+.lib-term-equation .lib-equation { font-size: 1rem; padding: var(--sp-2); overflow-wrap: anywhere; }
+.lib-term-equation .lib-variables { font-size: 0.82rem; padding-top: var(--sp-2); }
+.lib-term-figure { display: block; margin: 0; }
+.lib-term-figure .v-tile-art { aspect-ratio: auto; height: 120px; margin: 0; }
+.lib-term-figure.is-diagram .lib-figure { width: 100%; }
+.lib-term-figure.is-diagram figcaption { display: none; }
+.lib-term-figure.is-diagram .lib-diagram { max-height: 150px; }
+/* Stays in view when a tall explanation scrolls inside a short window. */
+.lib-term-actions { position: sticky; bottom: calc(-1 * var(--sp-3)); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: 0 calc(-1 * var(--sp-3)) calc(-1 * var(--sp-3)); padding: var(--sp-2) var(--sp-3) var(--sp-3); background: var(--surface-raised); }
+.lib-term-actions .secondary-button { min-height: 40px; }
+.lib-term-close { min-height: 40px; padding: 0 var(--sp-3); color: var(--text-muted); background: none; border: 0; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.lib-term-close:hover { color: var(--text-strong); }

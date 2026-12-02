@@ -9,9 +9,11 @@ import type { ConceptDestination } from "../utils/concepts/conceptIndex";
 export interface Navigation {
   openDestination: (destination: ConceptDestination) => void;
   openSearch: (initialQuery?: string) => void;
+  /** Shows one Library entry over the current tool. `opener` regains focus when the Library is closed again. */
+  openLibraryEntry: (entryId: string, opener?: HTMLElement | null) => void;
 }
 
-const NOOP: Navigation = { openDestination: () => undefined, openSearch: () => undefined };
+const NOOP: Navigation = { openDestination: () => undefined, openSearch: () => undefined, openLibraryEntry: () => undefined };
 
 export const NavigationContext = createContext<Navigation>(NOOP);
 export const useNavigation = (): Navigation => useContext(NavigationContext);
