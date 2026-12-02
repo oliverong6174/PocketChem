@@ -1,4 +1,5 @@
 import type { FunctionalGroupHierarchy } from "../functionalGroups/types";
+import type { ParsedMol } from "../nomenclature/types";
 import type { MassSpectrumResult } from "../spectroscopy/types";
 import { COMPARISON_MODES } from "./comparisonModes";
 import type {
@@ -37,6 +38,15 @@ export type {
   ComparisonModeId,
   ComparisonProfile,
 } from "./comparisonTypes";
+
+/** Aromatic bonds as RDKit perceives them (a default mol block is Kekulé, with none). */
+function countAromaticBonds(mol: { get_molblock: (details?: string) => string }, parse: (block: string) => ParsedMol): number {
+  try {
+    return parse(mol.get_molblock(JSON.stringify({ kekulize: false }))).bonds.filter((bond) => bond.bondOrder === 1.5).length;
+  } catch {
+    return 0;
+  }
+}
 
 async function safeAnalysis<T>(
   label: string,
@@ -224,7 +234,7 @@ export async function analyzeComparisonMolecule(
     const { strongestResDonor, strongestResWithdrawer } =
       applyResonanceEffectMetrics(metrics, names);
 
-    const delocalization = applyStabilityMetrics(
+    const kekuleDelocalization = applyStabilityMetrics(
       metrics,
       graph,
       acidity,
@@ -233,6 +243,18 @@ export async function analyzeComparisonMolecule(
       cationModule.getBestCarbocationStabilityResult(cationResults),
       radicalModule.getBestCarbonRadicalStabilityResult(radicalResults),
     );
+
+    // The graph above comes from a Kekulé mol block, so it has no aromatic bonds. The four aromatic modes count them from
+    // the aromatic form; the delocalization and conjugation scores keep their Kekulé counts, which they were validated on.
+    const aromaticBonds = countAromaticBonds(mol as never, parseMolBlock);
+    const delocalization = { ...kekuleDelocalization, aromaticBonds };
+    if (aromaticBonds > 0) {
+      metrics.aromaticStabilization = {
+        score: aromaticBonds,
+        headline: `${aromaticBonds} aromatic bonds`,
+        detail: "This compares the extent of aromatic bonding, not aromatic stabilization energy in kcal/mol.",
+      };
+    }
 
     // A cis (Z) 1,2-dialkyl alkene is less stable than its trans isomer (heats of hydrogenation: trans-2-butene -115, cis-2-butene
     // -119 kJ/mol) because of steric strain between the two alkyl groups. The substitution score cannot see geometry, so it only

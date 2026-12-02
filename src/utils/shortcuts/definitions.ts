@@ -30,8 +30,8 @@ export const SHORTCUTS = define({
   // Not Alt+Shift+B: Chromium uses it to focus the bookmarks bar.
   report: { id: "report", label: "Report a problem", group: "General", combos: ["Alt+Shift+P"] },
   dismiss: { id: "dismiss", label: "Close the top dialog or menu", group: "General", combos: ["Escape"] },
-  undo: { id: "undo", label: "Undo", group: "Molecular editing", combos: ["Mod+Z"], where: "Properties" },
-  redo: { id: "redo", label: "Redo", group: "Molecular editing", combos: ["Mod+Y", "Mod+Shift+Z"], macCombos: ["Mod+Shift+Z"], where: "Properties" },
+  undo: { id: "undo", label: "Undo", group: "Molecular editing", combos: ["Mod+Z"], where: "Properties and Ranking" },
+  redo: { id: "redo", label: "Redo", group: "Molecular editing", combos: ["Mod+Y", "Mod+Shift+Z"], macCombos: ["Mod+Shift+Z"], where: "Properties and Ranking" },
   expand: { id: "expand", label: "Enlarge the focused molecule", group: "Molecule viewer", combos: ["Enter"] },
   copy: { id: "copy", label: "Copy its structure", group: "Molecule viewer", combos: ["Mod+C"], where: "Focused or enlarged molecule" },
   zoomIn: { id: "zoomIn", label: "Zoom in", group: "Molecule viewer", combos: ["Plus"], repeat: true },

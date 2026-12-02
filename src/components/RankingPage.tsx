@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useIncomingMolecule } from "./ui/useIncomingMolecule";
-import { MolecularFigure } from "./ui/MolecularFigure";
+import RankingResults from "./ranking/RankingResults";
+import HistoryControls from "./ui/HistoryControls";
+import { OperationHistory } from "../utils/history/operationHistory";
+import { SHORTCUTS } from "../utils/shortcuts/definitions";
+import type { MoleculeNameResolution } from "../utils/moleculeNameResolver";
+import { displayName, nameFromResolution, sameMoleculeList } from "../utils/ranking/rankingPresentation";
 import MoleculeDrawer, { type KetcherApi } from "./MoleculeDrawer";
 import {
   analyzeFunctionalGroupHierarchy,
@@ -36,17 +41,22 @@ import { getAppAnalysisLibrary } from "../utils/persistence/analysisLibraryApp";
 import type { OpenedAnalysis } from "../utils/persistence/analysisLibrary";
 import { transferIntoEditors } from "../utils/persistence/handoffTransfer";
 import { ReplaceWorkspacePrompt, SaveAnalysisForm } from "./SavedAnalysisControls";
-import { saveHint } from "./shortcuts/useShortcuts";
+import { saveHint, useShortcut } from "./shortcuts/useShortcuts";
 import { useSavedAnalysisOpen } from "../utils/persistence/useSavedAnalysisOpen";
 import { describeRankingAnalysis } from "../utils/persistence/rankingWorkspace";
 
 type ComparisonMolecule = {
   id: number;
   label: string;
+  /** The name the molecule was entered by; the label ("Molecule A") stands in when it was drawn or entered as SMILES. */
+  name?: string;
   smiles: string;
   structureSvg: string | null;
   profile: ComparisonProfile;
 };
+
+type ListState = { molecules: ComparisonMolecule[] };
+const newHistory = () => new OperationHistory<ListState>({ same: (a, b) => sameMoleculeList(a.molecules, b.molecules), limit: 20 });
 
 const COMPARISON_LABELS = [
   "Molecule A",
@@ -97,26 +107,6 @@ type RankingPageProps = {
   onOpenHandled?: (requestId: string) => void;
 };
 
-/** Explains how the order below was decided, from the same rows the cards use (presentation only). */
-function OrderingBasis({ direction, total, ranked, distinctRanks }: { direction: string; total: number; ranked: number; distinctRanks: number }) {
-  const unranked = total - ranked;
-  const ties = ranked - distinctRanks;
-  return (
-    <section aria-label="How the order was decided" className="card ranking-basis" data-testid="ranking-basis">
-      <p className="label">How the order was decided</p>
-      {direction === "none" ? (
-        <p>This is a side-by-side comparison, not a ranking: molecules are labelled A, B, C in the order you added them and no order is implied.</p>
-      ) : (
-        <ul>
-          <li>Molecules are ordered by the criterion above, {direction === "asc" ? "lowest value first" : "highest value first"}. Values come from PocketChem's estimation models, not measurements.</li>
-          <li><strong>{ranked}</strong> of {total} {total === 1 ? "molecule is" : "molecules are"} ranked{ties > 0 ? `; ${ties} ${ties === 1 ? "shares" : "share"} a rank with another because the values are equal` : ""}.</li>
-          {unranked > 0 ? <li><strong>{unranked}</strong> {unranked === 1 ? "molecule is" : "molecules are"} not ranked: no tabulated or computed value exists for this criterion, so it is left out of the order rather than given an invented one.</li> : null}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 export default function RankingPage({ openRequest = null, onOpenHandled }: RankingPageProps) {
   const [ketcher, setKetcher] = useState<KetcherApi | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -124,6 +114,11 @@ export default function RankingPage({ openRequest = null, onOpenHandled }: Ranki
   const [comparisonMolecules, setComparisonMolecules] = useState<ComparisonMolecule[]>([]);
   const [activeCategory, setActiveCategory] = useState<ComparisonCategory>("Electronic effects");
   const [rankingMode, setRankingMode] = useState<ComparisonModeId>("ewgStrength");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [history, setHistory] = useState(newHistory);
+  const rootRef = useRef<HTMLElement | null>(null);
+  const moleculesRef = useRef<ComparisonMolecule[]>([]);
+  const resolutionRef = useRef<MoleculeNameResolution | null>(null);
 
   const activeMode = getComparisonMode(rankingMode);
   const visibleModes = useMemo(
@@ -171,6 +166,11 @@ export default function RankingPage({ openRequest = null, onOpenHandled }: Ranki
   const restoreEditorRef = useRef<() => void>(() => undefined);
   const latestRef = useRef({ comparisonMolecules, activeCategory, rankingMode, resultMeta, displayed: null as DisplayedRanking | null, isAnalyzing });
 
+  function resetWorkspaceHistory() {
+    setHistory(newHistory());
+    setEditingId(null);
+  }
+
   function captureRanking(): Capture<RankingWorkspaceInputs, RankingWorkspaceResults> | null {
     const latest = latestRef.current;
     const snapshot = snapshotRef.current;
@@ -189,7 +189,7 @@ export default function RankingPage({ openRequest = null, onOpenHandled }: Ranki
         stale: false,
         status: "complete",
         data: {
-          molecules: latest.comparisonMolecules.map(({ id, label, smiles, profile }) => ({ id, label, smiles, profile })),
+          molecules: latest.comparisonMolecules.map(({ id, label, name, smiles, profile }) => ({ id, label, ...(name ? { name } : {}), smiles, profile })),
           displayed: latest.displayed,
         },
       };
@@ -278,6 +278,7 @@ export default function RankingPage({ openRequest = null, onOpenHandled }: Ranki
       const derived = displayedRankingSnapshot(again.rankedRows, again.rankById, inputs.rankingMode);
       const orderChanged = Boolean(saved && saved.modeId === derived.modeId && JSON.stringify(saved) !== JSON.stringify(derived));
       setComparisonMolecules(molecules);
+      resetWorkspaceHistory();
       setResultMeta({
         computedAt: results.computedAt,
         engineVersion: results.engineVersion,
@@ -384,6 +385,7 @@ export default function RankingPage({ openRequest = null, onOpenHandled }: Ranki
       const derived = displayedRankingSnapshot(again.rankedRows, again.rankById, inputs.rankingMode);
       const orderChanged = Boolean(saved && saved.modeId === derived.modeId && JSON.stringify(saved) !== JSON.stringify(derived));
       setComparisonMolecules(molecules);
+      resetWorkspaceHistory();
       setResultMeta({
         computedAt: results.computedAt,
         engineVersion: results.engineVersion,
@@ -394,6 +396,7 @@ export default function RankingPage({ openRequest = null, onOpenHandled }: Ranki
       setStatus(`Opened saved analysis “${opened.record.name}” with ${molecules.length} molecule${molecules.length === 1 ? "" : "s"}. Nothing was recalculated.`);
     } else {
       setComparisonMolecules([]);
+      resetWorkspaceHistory();
       setResultMeta(null);
       setStatus(`Opened saved analysis “${opened.record.name}” (drawing only).`);
     }
@@ -430,6 +433,7 @@ export default function RankingPage({ openRequest = null, onOpenHandled }: Ranki
     restoreEditorRef.current = () => void restoreEditor();
     applyRestoreRef.current = applyRestoredRanking;
     snapshotTask.setTask(takeEditorSnapshot);
+    moleculesRef.current = comparisonMolecules;
     latestRef.current = {
       comparisonMolecules,
       activeCategory,
@@ -483,6 +487,8 @@ export default function RankingPage({ openRequest = null, onOpenHandled }: Ranki
   function handleEditorChange() {
     // Programmatic restores are not user edits.
     if (restoringRef.current) return;
+    // The drawing no longer comes from the name that was entered.
+    resolutionRef.current = null;
     snapshotTask.schedule();
   }
 
@@ -492,6 +498,7 @@ export default function RankingPage({ openRequest = null, onOpenHandled }: Ranki
     snapshotRef.current = { ket: null, key: null };
     snapshotTask.cancel();
     setComparisonMolecules([]);
+    resetWorkspaceHistory();
     setResultMeta(null);
     setInputsOnlyRestored(false);
     setRecoveryNotices([]);
@@ -541,90 +548,151 @@ export default function RankingPage({ openRequest = null, onOpenHandled }: Ranki
     workspaceNotices.push({ tone: "warn", text: "The comparison was too large to save; your drawing was saved without it." });
   }
 
-  async function addCurrentMoleculeToComparison(throwOnError = false) {
-    if (!ketcher) {
-      setStatus("Molecule editor is still loading. Try again in a second.");
-      return;
-    }
+  /** Puts a molecule list on screen. Everything derived (order, ranks, values) is computed from it again. */
+  function commitList(next: ComparisonMolecule[]) {
+    moleculesRef.current = next;
+    setComparisonMolecules(next);
+    setResultMeta((meta) =>
+      next.length === 0 ? null : meta ?? { computedAt: new Date().toISOString(), engineVersion: RANKING_ENGINE_VERSION, restored: false, engineMismatch: false },
+    );
+    setInputsOnlyRestored(false);
+    setEditingId((id) => (id !== null && next.some((molecule) => molecule.id === id) ? id : null));
+  }
 
+  /** One list change, recorded for Undo as one operation. */
+  function recordList(label: string, next: ComparisonMolecule[]) {
+    return history.run(label, async () => ({ molecules: moleculesRef.current }), async () => { commitList(next); }, { molecules: next });
+  }
+
+  async function stepHistory(direction: "undo" | "redo") {
     if (isAnalyzing || openingRef.current) return;
-    if (comparisonMolecules.length >= 5) {
-      setStatus("Comparison list is full. You can compare up to 5 molecules.");
+    const available = history.getState();
+    const label = direction === "undo" ? available.undoLabel : available.redoLabel;
+    if (!label) return;
+    const state = await history[direction](async () => ({ molecules: moleculesRef.current }), async (target) => { commitList(target.molecules); return true; });
+    setStatus(state ? `${direction === "undo" ? "Undid" : "Redid"} ${label}.` : `The ${label} could not be ${direction === "undo" ? "undone" : "redone"}. The comparison is unchanged.`);
+  }
+
+  // Same keys as Properties. Text fields and Ketcher keep their own Undo (see the shortcut registry); this one is for the
+  // molecule list and works only while the Ranking page is the one on screen.
+  const historyKeys = () => !isAnalyzing && !isOpening && rootRef.current !== null && rootRef.current.closest("[hidden]") === null;
+  useShortcut(SHORTCUTS.undo, () => void stepHistory("undo"), historyKeys);
+  useShortcut(SHORTCUTS.redo, () => void stepHistory("redo"), historyKeys);
+
+  /** The molecule in the editor, analysed. Null (with the reason in the status line) when it cannot be compared. */
+  async function prepareFromEditor(excludeId: number | null) {
+    if (!ketcher) {
+      setStatus("The molecule editor is still loading. Try again in a second.");
+      return null;
+    }
+    const safeSmiles = sanitizeDisplayedSmiles(await ketcher.getSmiles());
+    if (!safeSmiles) {
+      setStatus("Draw a molecule or enter a name first.");
+      return null;
+    }
+    if (safeSmiles.includes(".")) {
+      setStatus("Use one molecule at a time on the Ranking page.");
+      return null;
+    }
+    const twin = moleculesRef.current.find((molecule) => molecule.smiles === safeSmiles && molecule.id !== excludeId);
+    if (twin) {
+      setStatus(`${displayName(twin)} is already in the comparison.`);
+      return null;
+    }
+    const hierarchy = await analyzeFunctionalGroupHierarchy(safeSmiles);
+    const [profile, svg] = await Promise.all([analyzeComparisonMolecule(safeSmiles, hierarchy), getMoleculeSvg(safeSmiles)]);
+    return { smiles: safeSmiles, profile, svg };
+  }
+
+  /** Enter in the name field and the primary button: adds a molecule, or replaces the one being edited. */
+  async function addCurrentMoleculeToComparison(throwOnError = false) {
+    if (isAnalyzing || openingRef.current) return;
+    const editing = editingId !== null ? moleculesRef.current.find((molecule) => molecule.id === editingId) ?? null : null;
+    if (!editing && moleculesRef.current.length >= 5) {
+      setStatus("The comparison is full. Remove a molecule to add another; up to five can be compared.");
       return;
     }
-
     setIsAnalyzing(true);
-    setStatus("Calculating all comparison modes for this molecule…");
-
+    setStatus(editing ? `Calculating ${displayName(editing)}…` : "Calculating all comparisons for this molecule…");
     try {
-      const rawSmiles = await ketcher.getSmiles();
-      const safeSmiles = sanitizeDisplayedSmiles(rawSmiles);
-
-      if (!safeSmiles) {
-        setStatus("Draw or enter a molecule before adding it to comparison.");
-        return;
+      const entered = nameFromResolution(resolutionRef.current);
+      const prepared = await prepareFromEditor(editing ? editing.id : null);
+      if (!prepared) return;
+      resolutionRef.current = null;
+      if (editing) {
+        // Replace in place: same position and label; the name follows the structure it was entered for.
+        const keepName = !entered && prepared.smiles === editing.smiles ? editing.name : undefined;
+        const updated: ComparisonMolecule = { ...editing, smiles: prepared.smiles, structureSvg: prepared.svg, profile: prepared.profile, name: entered ?? keepName };
+        await recordList(`replacing ${displayName(editing)}`, moleculesRef.current.map((molecule) => (molecule.id === editing.id ? updated : molecule)));
+        setEditingId(null);
+        setStatus(`Replaced ${displayName(editing)} with ${displayName(updated)}.`);
+      } else {
+        const added: ComparisonMolecule = {
+          id: Date.now() + Math.random(),
+          label: getNextComparisonLabel(moleculesRef.current),
+          name: entered ?? undefined,
+          smiles: prepared.smiles,
+          structureSvg: prepared.svg,
+          profile: prepared.profile,
+        };
+        await recordList(`adding ${displayName(added)}`, [...moleculesRef.current, added]);
+        setStatus(`Added ${displayName(added)}.`);
       }
-
-      if (safeSmiles.includes(".")) {
-        setStatus("Please use one molecule at a time on the Ranking page.");
-        return;
-      }
-
-      if (comparisonMolecules.some((molecule) => molecule.smiles === safeSmiles)) {
-        setStatus("That molecule is already in the comparison list.");
-        return;
-      }
-
-      const hierarchy = await analyzeFunctionalGroupHierarchy(safeSmiles);
-      const [profile, svg] = await Promise.all([
-        analyzeComparisonMolecule(safeSmiles, hierarchy),
-        getMoleculeSvg(safeSmiles),
-      ]);
-
-      const nextLabel = getNextComparisonLabel(comparisonMolecules);
-      const newMolecule: ComparisonMolecule = {
-        id: Date.now() + Math.random(),
-        label: nextLabel,
-        smiles: safeSmiles,
-        structureSvg: svg,
-        profile,
-      };
-
-      setComparisonMolecules((previous) => [...previous, newMolecule]);
-      // The first molecule of a set starts its record; a restored set keeps its original details.
-      setResultMeta((meta) => meta ?? { computedAt: new Date().toISOString(), engineVersion: RANKING_ENGINE_VERSION, restored: false, engineMismatch: false });
-      setInputsOnlyRestored(false);
-      setStatus(`${nextLabel} added. All comparison categories are ready.`);
     } catch (error) {
       console.error("Ranking comparison analysis error:", error);
-      setStatus("Something went wrong while calculating comparison modes.");
+      setStatus("Something went wrong while calculating the comparison.");
       if (throwOnError) throw error;
     } finally {
       setIsAnalyzing(false);
     }
   }
 
-  function deleteComparisonMolecule(id: number) {
-    if (comparisonMolecules.length <= 1) setResultMeta(null);
-    setComparisonMolecules((previous) => previous.filter((molecule) => molecule.id !== id));
-    setStatus("Molecule removed from comparison.");
+  function removeComparisonMolecule(id: number) {
+    const target = moleculesRef.current.find((molecule) => molecule.id === id);
+    if (!target) return;
+    void recordList(`removing ${displayName(target)}`, moleculesRef.current.filter((molecule) => molecule.id !== id));
+    setStatus(`Removed ${displayName(target)}.`);
+  }
+
+  async function editComparisonMolecule(id: number) {
+    const target = moleculesRef.current.find((molecule) => molecule.id === id);
+    if (!target || !ketcher || isAnalyzing) return;
+    resolutionRef.current = null;
+    setEditingId(id);
+    try {
+      await ketcher.setMolecule(target.smiles);
+      snapshotTask.schedule();
+      setStatus(`Editing ${displayName(target)}. Change the drawing or enter another name, then choose Replace.`);
+    } catch {
+      setEditingId(null);
+      setStatus(`${displayName(target)} could not be loaded into the editor.`);
+    }
+  }
+
+  async function cancelEdit() {
+    setEditingId(null);
+    resolutionRef.current = null;
+    await ketcher?.setMolecule("");
+    snapshotTask.schedule();
+    setStatus("Edit cancelled. The comparison is unchanged.");
   }
 
   async function clearCurrentMolecule() {
+    resolutionRef.current = null;
     await ketcher?.setMolecule("");
     snapshotTask.schedule();
-    setStatus("Editor cleared. Your comparison set is unchanged.");
+    setStatus(editingId !== null ? "Editor cleared. The molecule being edited is unchanged until you replace it." : "Editor cleared. The comparison is unchanged.");
   }
 
   function clearComparison() {
-    // Clear all also discards the saved comparison and invalidates any restoration still in flight.
+    const count = moleculesRef.current.length;
+    if (count === 0) return;
+    // Clear all also discards the saved comparison and invalidates any restoration still in flight; Undo brings the list back.
     void persistence.discard();
-    setResultMeta(null);
-    setInputsOnlyRestored(false);
     setRecoveryNotices([]);
-    setComparisonMolecules([]);
+    void recordList("clearing the comparison", []);
     snapshotTask.schedule();
-    setStatus("Comparison set cleared.");
+    setStatus(`Cleared ${count} molecule${count === 1 ? "" : "s"}. Undo brings them back.`);
   }
 
   function selectCategory(category: ComparisonCategory) {
@@ -634,26 +702,25 @@ export default function RankingPage({ openRequest = null, onOpenHandled }: Ranki
   }
 
   const incoming = useIncomingMolecule({ destination: "acidBase", api: ketcher, ready: recovery !== null && ketcher !== null, expectRestore: recovery?.kind === "restored" });
+  const editingMolecule = editingId !== null ? comparisonMolecules.find((molecule) => molecule.id === editingId) ?? null : null;
+  const full = comparisonMolecules.length >= 5;
+  const busy = isAnalyzing || isOpening;
   return (
-    <section className="ranking-page">
-{incoming}
+    <section className="ranking-page rk-page" ref={rootRef}>
+      {incoming}
       <div className="ranking-hero">
         <ToolHeader
           group="Analyze"
           title="Ranking"
           headingLevel={1}
-          purpose="Add up to five molecules once, then compare electronic effects, stability, mechanisms, spectroscopy, physical properties, and more."
+          purpose="Compare up to five molecules by one property at a time."
           evidence="estimate"
           steps={[
-            { label: "Add molecules", detail: "Up to five, by drawing or by name." },
-            { label: "Pick a comparison", detail: "Choose a category, then a ranking." },
-            { label: "Read the order", detail: "Ties share a rank; reasons are listed." },
+            { label: "Choose a comparison", detail: "Pick the property, such as acidity or stability." },
+            { label: "Add molecules", detail: "By name, SMILES or drawing." },
+            { label: "Read the order", detail: "Each result says why it ranks where it does." },
           ]}
         />
-        <div className="ranking-count-card" aria-label={`${comparisonMolecules.length} comparison molecules`}>
-          <strong>{comparisonMolecules.length}</strong>
-          <span>/ 5 molecules</span>
-        </div>
       </div>
 
       <WorkspaceNotice
@@ -671,14 +738,33 @@ export default function RankingPage({ openRequest = null, onOpenHandled }: Ranki
         />
       )}
 
-      <div className="ranking-workspace">
-        <aside className="card ranking-editor-card">
+      <div className="rk-layout">
+        <section className="card rk-choose" aria-label="Choose a comparison">
+          <h2>Choose a comparison</h2>
+          <div className="ranking-select-grid">
+            <label className="ranking-select-field">
+              <span>Property</span>
+              <select value={activeCategory} onChange={(event) => selectCategory(event.target.value as ComparisonCategory)} aria-label="Comparison category">
+                {COMPARISON_CATEGORIES.map((category) => (
+                  <option key={category} value={category}>{category}</option>
+                ))}
+              </select>
+            </label>
+            <label className="ranking-select-field">
+              <span>Comparison</span>
+              <select value={rankingMode} onChange={(event) => setRankingMode(event.target.value as ComparisonModeId)} aria-label="Comparison mode">
+                {visibleModes.map((mode) => (
+                  <option key={mode.id} value={mode.id}>{mode.label}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <aside className="card ranking-editor-card rk-editor" aria-label="Molecules">
           <div className="card-header">
-            <div>
-              <h2>Add molecule</h2>
-              
-            </div>
-            {ketcher ? null : <span className="status loading" role="status">Loading editor</span>}
+            <h2>{editingMolecule ? `Editing ${displayName(editingMolecule)}` : "Add a molecule"}</h2>
+            {ketcher ? <span className="rk-count" aria-label={`${comparisonMolecules.length} of 5 molecules`}>{comparisonMolecules.length} of 5</span> : <span className="status loading" role="status">Loading editor</span>}
           </div>
 
           <div className="ranking-ketcher-box">
@@ -687,45 +773,60 @@ export default function RankingPage({ openRequest = null, onOpenHandled }: Ranki
               onReady={setKetcher}
               onChange={handleEditorChange}
               onStructureLoaded={() => snapshotTask.schedule()}
+              onNameStructureApplied={(resolution) => { resolutionRef.current = resolution; }}
               onNameSubmitProcess={() => addCurrentMoleculeToComparison(true)}
             />
           </div>
 
-          <div className="ranking-editor-actions">
-            <button
-              className="primary-button"
-              onClick={() => void addCurrentMoleculeToComparison()}
-              disabled={isAnalyzing || !ketcher || comparisonMolecules.length >= 5}
-            >
-              {isAnalyzing ? "Analyzing…" : "Add to comparison"}
+          <div className="rk-editor-actions">
+            <button className="primary-button" onClick={() => void addCurrentMoleculeToComparison()} disabled={busy || !ketcher || (!editingMolecule && full)}>
+              {isAnalyzing ? "Calculating…" : editingMolecule ? `Replace ${displayName(editingMolecule)}` : "Add to comparison"}
             </button>
-            <button
-              className="secondary-button"
-              onClick={clearCurrentMolecule}
-              disabled={isAnalyzing || !ketcher}
-            >
-              Clear editor
-            </button>
-            <button
-              className="secondary-button"
-              onClick={clearComparison}
-              disabled={isAnalyzing || comparisonMolecules.length === 0}
-            >
-              Clear all
-            </button>
-            <button
-              className="secondary-button"
-              onClick={() => {
-                setSaveMessage(null);
-                setSaveForm({ name: defaultAnalysisName() });
-              }}
-              disabled={!resultMeta || comparisonMolecules.length === 0 || isAnalyzing || isOpening || saveBusy}
-              data-shortcut="save"
-              title={comparisonMolecules.length > 0 ? saveHint("Keep this comparison in Saved analyses") : "Add a molecule first"}
-            >
-              Save Analysis
-            </button>
+            {editingMolecule ? (
+              <button className="secondary-button" onClick={() => void cancelEdit()} disabled={busy || !ketcher}>Cancel edit</button>
+            ) : null}
+            <button className="secondary-button" onClick={() => void clearCurrentMolecule()} disabled={busy || !ketcher}>Clear editor</button>
           </div>
+
+          <p className="reaction-progress ranking-status" aria-live="polite" data-testid="ranking-status">
+            {isAnalyzing && <span className="loading-spinner" aria-hidden="true" />}
+            {status}
+          </p>
+
+          {comparisonMolecules.length > 0 ? (
+            <div className="rk-roster" data-testid="ranking-roster">
+              <h3>In this comparison</h3>
+              <ul>
+                {comparisonMolecules.map((molecule) => (
+                  <li key={molecule.id} className={molecule.id === editingId ? "is-editing" : ""} data-molecule-id={molecule.id}>
+                    <span className="rk-roster-name">{displayName(molecule)}</span>
+                    <button type="button" className="rk-link" onClick={() => void editComparisonMolecule(molecule.id)} disabled={busy || !ketcher} aria-label={`Edit ${displayName(molecule)}`}>Edit</button>
+                    <button type="button" className="rk-link" onClick={() => removeComparisonMolecule(molecule.id)} disabled={isOpening} aria-label={`Remove ${displayName(molecule)} from the comparison`}>Remove</button>
+                  </li>
+                ))}
+              </ul>
+              <div className="rk-roster-actions">
+                <HistoryControls history={history} disabled={busy} onUndo={() => void stepHistory("undo")} onRedo={() => void stepHistory("redo")} />
+                <button className="secondary-button" onClick={clearComparison} disabled={busy}>Clear all</button>
+                <button
+                  className="secondary-button"
+                  onClick={() => {
+                    setSaveMessage(null);
+                    setSaveForm({ name: defaultAnalysisName() });
+                  }}
+                  disabled={!resultMeta || busy || saveBusy}
+                  data-shortcut="save"
+                  title={saveHint("Keep this comparison in Saved analyses")}
+                >
+                  Save Analysis
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="rk-roster-actions">
+              <HistoryControls history={history} disabled={busy} onUndo={() => void stepHistory("undo")} onRedo={() => void stepHistory("redo")} />
+            </div>
+          )}
 
           {saveForm && (
             <SaveAnalysisForm
@@ -740,169 +841,16 @@ export default function RankingPage({ openRequest = null, onOpenHandled }: Ranki
               }}
             />
           )}
-
-          <p className="reaction-progress ranking-status" aria-live="polite">
-            {isAnalyzing && <span className="loading-spinner" aria-hidden="true" />}
-            {status}
-          </p>
-
-          <div className="ranking-editor-note">
-            <strong>One analysis, every mode.</strong>
-            <span>
-              PocketChem calculates the comparison profile when a molecule is added,
-              so switching categories does not re-run the molecule.
-            </span>
-          </div>
         </aside>
 
-        <main className="ranking-main-column">
-          <section className="card ranking-selector-card">
-            <div className="ranking-selector-heading">
-              <div>
-                <p className="label">Comparison category</p>
-                <h2>{activeCategory}</h2>
-              </div>
-              <span className="ranking-mode-count">
-                {visibleModes.length} mode{visibleModes.length === 1 ? "" : "s"}
-              </span>
-            </div>
-
-            <div className="ranking-select-grid">
-              <label className="ranking-select-field">
-                <span>Category</span>
-                <select
-                  value={activeCategory}
-                  onChange={(event) =>
-                    selectCategory(event.target.value as ComparisonCategory)
-                  }
-                  aria-label="Comparison category"
-                >
-                  {COMPARISON_CATEGORIES.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="ranking-select-field">
-                <span>Comparison</span>
-                <select
-                  value={rankingMode}
-                  onChange={(event) =>
-                    setRankingMode(event.target.value as ComparisonModeId)
-                  }
-                  aria-label="Comparison mode"
-                >
-                  {visibleModes.map((mode) => (
-                    <option key={mode.id} value={mode.id}>
-                      {mode.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-          </section>
-
-          <section className="card ranking-active-mode-card">
-            <div className="ranking-active-mode-copy">
-              <div>
-                <p className="label">Current comparison</p>
-                <h2>{activeMode.label}</h2>
-                <p>{activeMode.description}</p>
-              </div>
-              <span className={`ranking-kind-badge ${activeMode.direction === "none" ? "compare" : "rank"}`}>
-                {activeMode.direction === "none" ? "Compare" : "Rank"}
-              </span>
-            </div>
-            {activeMode.assumption && (
-              <p className="ranking-assumption"><strong>Assumption:</strong> {activeMode.assumption}</p>
-            )}
-          </section>
-
+        <main className="rk-results" aria-label="Ranking results">
           {comparisonMolecules.length === 0 ? (
-            <section className="card ranking-empty-state">
-              <div className="ranking-empty-number">01</div>
+            <section className="card ranking-empty-state rk-empty">
               <h2>Add your first molecule</h2>
-              <p>
-                Use the editor or type a molecule name. Once it is added, the same
-                molecule can be compared across every category without redrawing it.
-              </p>
+              <p>Enter a name or SMILES, or draw a structure, then add it. The ordered results appear here.</p>
             </section>
           ) : (
-            <>
-            <OrderingBasis direction={activeMode.direction} total={rankedRows.length} ranked={rankedRows.filter(({ molecule, metric }) => (metric.score !== null || Boolean(metric.sortVector)) && rankById.get(molecule.id) !== undefined).length} distinctRanks={new Set(rankedRows.map(({ molecule }) => rankById.get(molecule.id)).filter((rank) => rank !== undefined)).size} />
-            <section className="ranking-results-list" aria-label={`${activeMode.label} results`}>
-              {rankedRows.map(({ molecule, metric }) => {
-                const displayRank = rankById.get(molecule.id);
-                const isRankable = metric.score !== null || Boolean(metric.sortVector);
-                return (
-                  <article className="card ranking-result-card" key={molecule.id}>
-                    <div className="ranking-result-rank">
-                      {activeMode.direction === "none" ? (
-                        <span>{molecule.label.replace("Molecule ", "")}</span>
-                      ) : isRankable && displayRank !== undefined ? (
-                        <>
-                          <small>Rank</small>
-                          <strong>#{displayRank}</strong>
-                        </>
-                      ) : (
-                        <span className="ranking-unranked" title="No ranking for this comparison: the molecule has no tabulated or computed value for it."><span aria-hidden="true">—</span><span className="pc-visually-hidden">Not ranked</span></span>
-                      )}
-                    </div>
-
-                    <div className="ranking-result-structure">
-                      {molecule.structureSvg ? (
-                        <MolecularFigure
-                          className="molecule-preview ranking-molecule-preview"
-                          source={{ smiles: molecule.smiles, label: molecule.label }}
-                          svg={molecule.structureSvg}
-                          title={`Structure of ${molecule.label}`}
-                        />
-                      ) : (
-                        <div className="ranking-no-structure">No preview</div>
-                      )}
-                    </div>
-
-                    <div className="ranking-result-copy">
-                      <div className="ranking-result-title-row">
-                        <div>
-                          <p className="ranking-result-label">{molecule.label}</p>
-                          <h3>{metric.headline}</h3>
-                        </div>
-                        <button
-                          className="ranking-delete-button"
-                          type="button"
-                          onClick={() => deleteComparisonMolecule(molecule.id)}
-                          aria-label={`Delete ${molecule.label}`}
-                        >
-                          Delete
-                        </button>
-                      </div>
-
-                      <p className="ranking-result-detail">{metric.detail}</p>
-
-                      {metric.factors && metric.factors.length > 0 && (
-                        <details className="ranking-factors">
-                          <summary>Why this result?</summary>
-                          <ul>
-                            {metric.factors.slice(0, 6).map((factor, index) => (
-                              <li key={`${molecule.id}-${index}`}>{factor}</li>
-                            ))}
-                          </ul>
-                        </details>
-                      )}
-
-                      <div className="ranking-molecule-meta">
-                        <span>{molecule.profile.formula || "Formula unavailable"}</span>
-                        <code>{molecule.smiles}</code>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </section>
-            </>
+            <RankingResults mode={activeMode} rows={rankedRows} rankById={rankById} />
           )}
         </main>
       </div>

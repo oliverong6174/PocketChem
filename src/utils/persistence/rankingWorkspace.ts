@@ -27,6 +27,8 @@ export type RankingWorkspaceInputs = {
 export type SavedRankingMolecule = {
   id: number;
   label: string;
+  /** The name the molecule was entered by, when it was entered by name. */
+  name?: string;
   smiles: string;
   profile: ComparisonProfile;
 };
@@ -48,6 +50,7 @@ const MODE_IDS: ReadonlySet<string> = new Set(COMPARISON_MODES.map((mode) => mod
 const CATEGORIES: ReadonlySet<string> = new Set(COMPARISON_CATEGORIES);
 const MAX_KET_CHARS = 1_500_000;
 const MAX_SMILES_CHARS = 2000;
+const MAX_NAME_CHARS = 200;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -115,9 +118,10 @@ export function validateRankingResults(raw: unknown): RankingWorkspaceResults | 
     if (typeof entry.label !== "string" || !entry.label.trim()) return null;
     if (typeof entry.smiles !== "string" || !entry.smiles.trim() || entry.smiles.length > MAX_SMILES_CHARS || /\s/.test(entry.smiles)) return null;
     if (smiles.has(entry.smiles) || !isProfile(entry.profile)) return null;
+    if (entry.name !== undefined && (typeof entry.name !== "string" || entry.name.length > MAX_NAME_CHARS)) return null;
     ids.add(entry.id);
     smiles.add(entry.smiles);
-    molecules.push({ id: entry.id, label: entry.label, smiles: entry.smiles, profile: entry.profile });
+    molecules.push({ id: entry.id, label: entry.label, ...(typeof entry.name === "string" && entry.name.trim() ? { name: entry.name } : {}), smiles: entry.smiles, profile: entry.profile });
   }
   // The shown ranking is optional: if it is damaged the profiles can still be ordered again.
   return { molecules, displayed: validateDisplayed(raw.displayed, ids) };
