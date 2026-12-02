@@ -1,4 +1,4 @@
-# Stage 29B-2 handoff: Ranking humanization (INCOMPLETE, usage limit reached)
+# Stage 29B-2 handoff: Ranking humanization 
 
 Local commits only; nothing pushed. `<home>` is the user folder. Branch `stage29b-2-ranking-humanization`, from `dba4cb5`
 (`stage29b-1e4-contextual-library`; `origin/main` 6c0c9b6 is an ancestor).
@@ -19,13 +19,16 @@ Local commits only; nothing pushed. `<home>` is the user folder. Branch `stage29
   fix. Before screenshots: `<home>\Documents\PocketChem-local-archive\stage29b2\`.
 
 ## Not done / unverified
-- The dead-CSS prune (48 rules removed from App.css) and the lint fix were NOT rebuilt or rechecked in a browser. Rebuild, rerun
-  the live check and look at screenshots first.
-- Not run: affected existing suites (ranking9f/9g, persistenceRankingSpectroscopy, shortcuts29b1d2, contextual29b1e4, library,
-  functionalGroups), full changed-file lint, after screenshots in the archive, cleanup of `node_modules/.cache/stage29b2*`.
-- Not implemented: highlighted atoms (no reliable mapping), pairwise logic beyond existing factors.
-- Measured-pKa display not browser-tested (needs `build:personal`).
+- The de## Verification (after the CSS prune and lint fix)
+- `npm run build` pass; ESLint on changed Ranking files clean.
+- Live check on the production build: 57/57. Focused suites (ranking 9f/9g/29b2, persistence, shortcuts, contextual terms,
+  functional groups, V2000 columns, analysis library): 143/143.
+- Screenshots: `<home>\Documents\PocketChem-local-archive\stage29b2efore` and `fter`. Task cache removed.
 
-## Model limitations seen (not changed)
+## Not done
+- Highlighted atoms (no reliable atom mapping); measured-pKa line not browser-tested (needs `build:personal`).
+- Not run: full `npm test`, Firefox/Safari, screen readers.
+
+anged)
 Acetic and benzoic acid tie at pKa ≈ 4.8 (measured 4.76 vs 4.20); toluene equals benzene in EAS (alkyl is not a tabulated EDG);
 cation/anion/radical headlines show a site type, not a number.
