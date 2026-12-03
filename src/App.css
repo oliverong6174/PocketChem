@@ -2938,3 +2938,32 @@ body,
   .rk-summary-top { align-items: flex-start; }
 }
 @media (max-height: 760px) { .rk-editor { position: static; } }
+
+.spectroscopy-plot-caption {
+  margin: 6px 0 12px;
+  font-size: 0.84rem;
+  opacity: 0.78;
+}
+
+.spectroscopy-method {
+  margin-top: 14px;
+  font-size: 0.9rem;
+}
+
+.spectroscopy-method summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.spectroscopy-cell-sub {
+  display: block;
+  font-size: 0.78rem;
+  opacity: 0.72;
+  font-weight: 400;
+}
+
+.spectroscopy-plot-shell:focus-visible,
+.spectrum-plot-shell:focus-visible {
+  outline: 2px solid var(--accent, #2563eb);
+  outline-offset: 2px;
+}

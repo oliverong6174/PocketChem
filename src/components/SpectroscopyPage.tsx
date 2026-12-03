@@ -16,6 +16,16 @@ import {
 import { getHighlightedMoleculeSvg } from "../utils/moleculeAnnotation";
 import WorkspaceNotice, { type WorkspaceNoticeItem } from "./WorkspaceNotice";
 import { ToolHeader } from "./ui/primitives";
+import {
+  AXES,
+  METHOD_NOTES,
+  PLOT_CAPTIONS,
+  formatAbundance,
+  formatMz,
+  formatWavenumber,
+  stepIndex,
+  visualOrder,
+} from "../utils/spectroscopy/spectroscopyPresentation";
 import { useWorkspacePersistence } from "../utils/persistence/useWorkspacePersistence";
 import { DebouncedTask } from "../utils/persistence/debouncedTask";
 import { restoreEditorContent } from "../utils/persistence/editorRestore";
@@ -331,19 +341,51 @@ function irPeakNeedsSpecificBondHighlight(peak: IRPeak) {
 }
 
 
+function PlotCaption({ tab }: { tab: SpectroscopyTab }) {
+  return <p className="spectroscopy-plot-caption">{PLOT_CAPTIONS[tab]}</p>;
+}
+
+function MethodDetails({ tab }: { tab: SpectroscopyTab }) {
+  return (
+    <details className="spectroscopy-method">
+      <summary>How this spectrum is predicted</summary>
+      {METHOD_NOTES[tab].map((note) => (
+        <p key={note.text}>
+          {note.text}
+          {note.terms?.map((term) => <span key={term.id}> <LibraryTerm id={term.id}>{term.label}</LibraryTerm></span>)}
+        </p>
+      ))}
+    </details>
+  );
+}
+
+function plotKeyHandler(onStep?: (delta: 1 | -1) => void) {
+  return (event: React.KeyboardEvent<HTMLElement>) => {
+    if (!onStep || event.target !== event.currentTarget) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    event.preventDefault();
+    onStep(event.key === "ArrowRight" ? 1 : -1);
+  };
+}
+
 function IrSpectrumPlot({
   peaks,
   xLabel,
+  yLabel,
   selectedPeak,
   onSelectPeak,
+  onStep,
 }: {
   peaks: IRPeak[];
   xLabel: string;
+  yLabel: string;
   selectedPeak: IRPeak | null;
   onSelectPeak: (peak: IRPeak) => void;
+  onStep?: (delta: 1 | -1) => void;
 }) {
   const width = 900;
-  const height = 320;
+  const height = 336;
   const left = 58;
   const right = 22;
   const top = 18;
@@ -373,8 +415,14 @@ function IrSpectrumPlot({
     .sort((a, b) => renderIrWidth(b) - renderIrWidth(a));
 
   return (
-    <div className="spectrum-plot-shell" aria-label={`${xLabel} predicted spectrum`}>
-      <svg className="spectrum-plot" viewBox={`0 0 ${width} ${height}`} role="img">
+    <div
+      className="spectrum-plot-shell"
+      role="group"
+      tabIndex={onStep ? 0 : undefined}
+      onKeyDown={plotKeyHandler(onStep)}
+      aria-label="Predicted infrared spectrum. Use the left and right arrow keys to move between bands."
+    >
+      <svg className="spectrum-plot" viewBox={`0 0 ${width} ${height}`}>
         <rect x={left} y={top} width={plotWidth} height={plotHeight} fill="#f8fafc" />
         <line x1={left} y1={top} x2={left} y2={height - bottom} className="spectrum-axis" />
         <line x1={left} y1={height - bottom} x2={width - right} y2={height - bottom} className="spectrum-axis" />
@@ -433,7 +481,7 @@ function IrSpectrumPlot({
                 style={{ cursor: "pointer" }}
                 onClick={() => onSelectPeak(peak)}
               >
-                <title>{`${peak.label} — ${Math.round(center)} cm⁻¹. Click to highlight its molecular assignment.`}</title>
+                <title>{`${peak.label}, ${formatWavenumber(center)}`}</title>
               </rect>
               {selected && (
                 <line
@@ -476,7 +524,7 @@ function IrSpectrumPlot({
           className="spectrum-axis-label"
           transform={`rotate(-90 18 ${top + plotHeight / 2})`}
         >
-          % Transmittance
+          {yLabel}
         </text>
       </svg>
     </div>
@@ -495,6 +543,8 @@ function SpectrumPlot({
   tickValues,
   yLabel,
   yTickValues,
+  onStep,
+  plotLabel,
 }: {
   sticks: Stick[];
   minX: number;
@@ -507,6 +557,8 @@ function SpectrumPlot({
   tickValues?: number[];
   yLabel?: string;
   yTickValues?: number[];
+  onStep?: (delta: 1 | -1) => void;
+  plotLabel: string;
 }) {
   const width = 900;
   const height = 280;
@@ -537,8 +589,14 @@ function SpectrumPlot({
   const visibleSticks = sticks.filter((stick) => stick.x >= minX && stick.x <= maxX);
 
   return (
-    <div className="spectrum-plot-shell" aria-label={`${xLabel} predicted spectrum`}>
-      <svg className="spectrum-plot" viewBox={`0 0 ${width} ${height}`} role="img">
+    <div
+      className="spectrum-plot-shell"
+      role="group"
+      tabIndex={onStep ? 0 : undefined}
+      onKeyDown={plotKeyHandler(onStep)}
+      aria-label={`${plotLabel}. Use the left and right arrow keys to move between signals.`}
+    >
+      <svg className="spectrum-plot" viewBox={`0 0 ${width} ${height}`}>
         <line x1={left} y1={baseline} x2={width - right} y2={baseline} className="spectrum-axis" />
         {yTickValues && yTickValues.length > 0 && yTickValues.map((value) => {
           const normalized = clamp(value, 0, 100) / 100;
@@ -618,7 +676,7 @@ function SpectrumPlot({
                   style={{ cursor: "pointer" }}
                   onClick={() => onSelectStick?.(stick)}
                 >
-                  <title>{stick.massPeak ? "Click to select this fragment peak." : "Click to highlight this signal's molecular environment."}</title>
+                  <title>{stick.massPeak ? `m/z ${formatMz(stick.massPeak.mz)}` : stick.signal?.shift ?? ""}</title>
                 </rect>
               )}
               {selected && stick.massPeak && (
@@ -728,7 +786,7 @@ function NmrTable({
                   boxShadow: selected ? "inset 3px 0 0 rgba(250, 204, 21, 0.9)" : undefined,
                 } : undefined}
               >
-                <td><strong>{signal.shift}</strong>{selectable && <span title="Structure-linked signal"> ◉</span>}</td>
+                <td><strong>{signal.shift}</strong></td>
                 {!carbon && <td>{proton.integration ?? "—"}</td>}
                 {!carbon && <td>{proton.multiplicity}</td>}
                 {carbon && <td>{carbonSignal.carbonCount ?? 1}</td>}
@@ -761,12 +819,10 @@ function IrTable({
         <thead>
           <tr>
             <th>Band</th>
-            <th>Predicted center</th>
-            <th>Rule range</th>
+            <th>Position</th>
             <th>Intensity</th>
-            <th>Width / shape</th>
-            <th>Source</th>
-            <th>Rule / modifier</th>
+            <th>Shape</th>
+            <th>Reason</th>
           </tr>
         </thead>
         <tbody>
@@ -794,12 +850,10 @@ function IrTable({
                   boxShadow: selected ? "inset 3px 0 0 rgba(250, 204, 21, 0.9)" : undefined,
                 }}
               >
-                <td><strong>{peak.label}</strong>{hasSite && <span title="Structure-linked peak"> ◉</span>}</td>
-                <td>{peak.center === undefined ? "—" : `${Math.round(peak.center)} cm⁻¹`}</td>
-                <td>{peak.range}</td>
+                <td><strong>{peak.label}</strong><small className="spectroscopy-cell-sub">{peak.sourceGroup}</small></td>
+                <td>{peak.center === undefined ? "—" : <span style={{ whiteSpace: "nowrap" }}>{`≈ ${formatWavenumber(peak.center)}`}</span>}<small className="spectroscopy-cell-sub">{peak.range}</small></td>
                 <td>{formatIrIntensity(peak.intensity)}</td>
                 <td>{formatIrShape(peak.shape)}</td>
-                <td>{peak.sourceGroup}</td>
                 <td>
                   {peak.modifiers && peak.modifiers.length > 0 && <strong>{peak.modifiers.join(", ")}: </strong>}
                   {peak.explanation}
@@ -848,8 +902,8 @@ function MassTable({
                 }}
                 title={(peak.previewStructure || peak.fragmentSmiles) ? "Select this peak and show its ion/fragment above" : "Select this peak"}
               >
-                <td><strong>{peak.mz}</strong></td>
-                <td>{peak.relativeIntensity.toFixed(1)}%</td>
+                <td><strong>{formatMz(peak.mz)}</strong></td>
+                <td>{formatAbundance(peak.relativeIntensity)}</td>
                 <td>{peak.kind === "fragment" || peak.kind === "diagnostic" ? (peak.pathwayCount ?? 1) : "—"}</td>
                 <td>{peak.label}</td>
                 <td>{peak.explanation}</td>
@@ -1562,6 +1616,28 @@ export default function SpectroscopyPage({ openRequest = null, onOpenHandled }: 
     setSelectedNmrSignal((current) => current && nmrSignalIdentity(current, carbon) === nmrSignalIdentity(signal, carbon) ? null : signal);
   };
 
+  const stepNmr = (delta: 1 | -1) => {
+    const carbon = activeTab === "carbon";
+    const ordered = visualOrder<HNMRSignal | CNMRSignal>(carbon ? result?.carbonNMR ?? [] : result?.protonNMR ?? [], (signal) => signal.shiftCenter ?? 0, activeTab);
+    const current = selectedNmrSignal ? ordered.findIndex((signal) => nmrSignalIdentity(signal, carbon) === nmrSignalIdentity(selectedNmrSignal, carbon)) : -1;
+    const next = ordered[stepIndex(ordered.length, current, delta)];
+    if (next) setSelectedNmrSignal(next);
+  };
+
+  const stepIr = (delta: 1 | -1) => {
+    const ordered = visualOrder(result?.ir.filter((peak) => peak.center !== undefined && peak.kind !== "fingerprint") ?? [], (peak) => peak.center ?? 0, "ir");
+    const current = selectedIrPeak ? ordered.findIndex((peak) => irPeakIsSelected(peak, selectedIrPeak)) : -1;
+    const next = ordered[stepIndex(ordered.length, current, delta)];
+    if (next) setSelectedIrPeak(next);
+  };
+
+  const stepMass = (delta: 1 | -1) => {
+    const ordered = visualOrder(result?.massSpec?.peaks ?? [], (peak) => peak.mz, "mass");
+    const current = selectedMassPeak ? ordered.findIndex((peak) => massPeakIdentity(peak) === massPeakIdentity(selectedMassPeak)) : -1;
+    const next = ordered[stepIndex(ordered.length, current, delta)];
+    if (next) setSelectedMassPeak(next);
+  };
+
   const handleMassPeakSelect = (peak: MassSpectrumPeak) => {
     setSelectedMassPeak((current) => current && massPeakIdentity(current) === massPeakIdentity(peak) ? null : peak);
   };
@@ -1899,7 +1975,7 @@ export default function SpectroscopyPage({ openRequest = null, onOpenHandled }: 
         </div>
         {result ? (
           <p className="spectroscopy-estimate-note" data-testid="spectroscopy-estimate-note" role="note">
-            <strong>Predicted, not measured.</strong> These spectra are generated algorithmically from the structure. They are estimates, not experimental data.
+            <strong>Predicted, not measured.</strong> Estimated from the structure, not experimental data.
           </p>
         ) : null}
 
@@ -1965,14 +2041,14 @@ export default function SpectroscopyPage({ openRequest = null, onOpenHandled }: 
         {!result ? (
           <div className="spectroscopy-empty-state">
             <h3>No spectrum yet</h3>
-            <p>Draw a structure and choose <strong>Predict Spectra</strong>. Predictions are educational estimates based on local chemical environments and diagnostic functional-group rules.</p>
+            <p>Draw a structure or enter a name, then choose <strong>Predict Spectra</strong>.</p>
           </div>
         ) : (
           <div className="spectroscopy-panel">
             {activeTab === "proton" && (
               <>
                 <div className="spectroscopy-panel-heading">
-                  <div><h3>Predicted ¹H <LibraryTerm id="org-nmr">NMR</LibraryTerm></h3><p>Estimated chemical-shift regions, integrations, and first-order splitting.</p></div>
+                  <div><h3>Predicted ¹H <LibraryTerm id="org-nmr">NMR</LibraryTerm></h3></div>
                   <span>{result.protonNMR.length} signal{result.protonNMR.length === 1 ? "" : "s"}</span>
                 </div>
                 <div
@@ -2000,32 +2076,30 @@ export default function SpectroscopyPage({ openRequest = null, onOpenHandled }: 
                   maxX={protonView.max}
                   reversed
                   tickValues={protonTicks}
-                  xLabel="δ (ppm)"
+                  xLabel={AXES.proton.x}
+                  plotLabel="Predicted proton NMR spectrum"
+                  onStep={stepNmr}
                   selectedStickId={selectedNmrSignal ? nmrSignalIdentity(selectedNmrSignal, false) : null}
                   onSelectStick={(stick) => stick.signal && handleNmrSignalSelect(stick.signal)}
                 />
+                <PlotCaption tab="proton" />
                 {selectedNmrSignal && (
                   <div id="spectroscopy-selected-assignment" className="annotation-card annotation-card-selected" style={{ cursor: "default" }}>
                     <h3>{selectedNmrSignal.sourceGroup}</h3>
                     <p><strong>{selectedNmrSignal.shift}</strong>{`, ${(selectedNmrSignal as HNMRSignal).integration ?? "—"}, ${(selectedNmrSignal as HNMRSignal).multiplicity ?? "—"}`}</p>
                     <p>{selectedNmrSignal.explanation}</p>
-                    <p className="selected-note">The atoms responsible for this ¹H signal are highlighted above.</p>
-                    {nmrHighlightedSvg && (
-                      <div className="highlight-preview">
-                        <div className="highlighted-molecule-svg" dangerouslySetInnerHTML={{ __html: nmrHighlightedSvg }} />
-                      </div>
-                    )}
+                    <p className="selected-note">Responsible atoms are highlighted in the structure.</p>
                   </div>
                 )}
                 <NmrTable signals={result.protonNMR} selectedSignal={selectedNmrSignal} onSelectSignal={handleNmrSignalSelect} />
-                <p className="spectroscopy-method-note">Tap a signal or assignment row to connect it to the molecular environment, or tap the corresponding atom/bond in the molecule to jump back to its signal. If one molecular site maps to multiple signals, repeated taps cycle through them. Multiplicity uses a simplified first-order local-coupling model with graph-symmetry handling for common aromatic patterns. Exchangeable O-H positions are approximate; second-order coupling, diastereotopic protons, and long-range coupling are not fully simulated.</p>
+                <MethodDetails tab="proton" />
               </>
             )}
 
             {activeTab === "carbon" && (
               <>
                 <div className="spectroscopy-panel-heading">
-                  <div><h3>Predicted ¹³C NMR</h3><p>Distinct carbon environments are grouped using iterative graph-environment fingerprints.</p></div>
+                  <div><h3>Predicted ¹³C NMR</h3></div>
                   <span>{result.carbonNMR.length} signal{result.carbonNMR.length === 1 ? "" : "s"}</span>
                 </div>
                 <SpectrumPlot
@@ -2034,24 +2108,23 @@ export default function SpectroscopyPage({ openRequest = null, onOpenHandled }: 
                   maxX={220}
                   reversed
                   tickValues={[0, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220]}
-                  xLabel="δ (ppm)"
+                  xLabel={AXES.carbon.x}
+                  plotLabel="Predicted carbon NMR spectrum"
+                  onStep={stepNmr}
                   selectedStickId={selectedNmrSignal ? nmrSignalIdentity(selectedNmrSignal, true) : null}
                   onSelectStick={(stick) => stick.signal && handleNmrSignalSelect(stick.signal)}
                 />
+                <PlotCaption tab="carbon" />
                 {selectedNmrSignal && (
                   <div id="spectroscopy-selected-assignment" className="annotation-card annotation-card-selected" style={{ cursor: "default" }}>
                     <h3>{selectedNmrSignal.sourceGroup}</h3>
                     <p><strong>{selectedNmrSignal.shift}</strong>{`, ${(selectedNmrSignal as CNMRSignal).carbonCount ?? 1} equivalent C`}</p>
                     <p>{selectedNmrSignal.explanation}</p>
-                    <p className="selected-note">The carbon environment responsible for this ¹³C signal is highlighted above.</p>
-                    {nmrHighlightedSvg && (
-                      <div className="highlight-preview">
-                        <div className="highlighted-molecule-svg" dangerouslySetInnerHTML={{ __html: nmrHighlightedSvg }} />
-                      </div>
-                    )}
+                    <p className="selected-note">Responsible carbons are highlighted in the structure.</p>
                   </div>
                 )}
                 <NmrTable signals={result.carbonNMR} carbon selectedSignal={selectedNmrSignal} onSelectSignal={handleNmrSignalSelect} />
+                <MethodDetails tab="carbon" />
               </>
             )}
 
@@ -2060,7 +2133,6 @@ export default function SpectroscopyPage({ openRequest = null, onOpenHandled }: 
                 <div className="spectroscopy-panel-heading">
                   <div>
                     <h3>Predicted <LibraryTerm id="org-ir-absorption">IR</LibraryTerm></h3>
-                    <p>Rule-based percent-transmittance simulation with structure-dependent peak position, intensity, width, overlap, and fingerprint features.</p>
                   </div>
                   <span>
                     {result.ir.filter((peak) => peak.kind !== "fingerprint").length} assigned band{result.ir.filter((peak) => peak.kind !== "fingerprint").length === 1 ? "" : "s"}
@@ -2068,79 +2140,67 @@ export default function SpectroscopyPage({ openRequest = null, onOpenHandled }: 
                 </div>
                 <IrSpectrumPlot
                   peaks={result.ir}
-                  xLabel="Wavenumber (cm⁻¹)"
+                  xLabel={AXES.ir.x}
+                  yLabel={AXES.ir.y ?? ""}
                   selectedPeak={selectedIrPeak}
                   onSelectPeak={handleIrPeakSelect}
+                  onStep={stepIr}
                 />
+                <PlotCaption tab="ir" />
                 {selectedIrPeak && (
                   <div id="spectroscopy-selected-assignment" className="annotation-card annotation-card-selected" style={{ cursor: "default" }}>
                     <h3>{selectedIrPeak.label}</h3>
                     <p>
-                      <strong>{selectedIrPeak.center === undefined ? selectedIrPeak.range : `${Math.round(selectedIrPeak.center)} cm⁻¹`}</strong>
+                      <strong>{selectedIrPeak.center === undefined ? selectedIrPeak.range : formatWavenumber(selectedIrPeak.center)}</strong>
                       {`, ${formatIrIntensity(selectedIrPeak.intensity)}, ${formatIrShape(selectedIrPeak.shape)}`}
                     </p>
                     <p>{selectedIrPeak.sourceGroup}: {selectedIrPeak.explanation}</p>
-                    {resolvedIrHighlight?.specificity === "vibration" && resolvedIrHighlight.bondIndices.length > 0 ? (
-                      <p className="selected-note">
-                        The specific bond{resolvedIrHighlight.bondIndices.length === 1 ? "" : "s"} participating in this vibration {resolvedIrHighlight.bondIndices.length === 1 ? "is" : "are"} highlighted above. The parent functional-group assignment remains available only as a fallback.
-                      </p>
-                    ) : resolvedIrHighlight?.specificity === "vibration" && resolvedIrHighlight.atomIndices.length > 0 ? (
-                      <p className="selected-note">The specific atom site participating in this vibration is highlighted above. The parent functional-group assignment remains available only as a fallback.</p>
-                    ) : resolvedIrHighlight?.specificity === "functional-group" && resolvedIrHighlight.bondIndices.length > 0 ? (
-                      <p className="selected-note">This vibration could not be localized more narrowly, so the original functional-group bond site is highlighted above.</p>
-                    ) : resolvedIrHighlight?.specificity === "functional-group" && resolvedIrHighlight.atomIndices.length > 0 ? (
-                      <p className="selected-note">This vibration could not be localized more narrowly, so the original functional-group atom site is highlighted above.</p>
+                    {resolvedIrHighlight && resolvedIrHighlight.specificity !== "none" ? (
+                      <p className="selected-note">{resolvedIrHighlight.specificity === "vibration"
+                        ? "The atoms and bonds in this vibration are highlighted in the structure."
+                        : "The matching functional group is highlighted in the structure."}</p>
                     ) : (
-                      <p className="spectroscopy-method-note">This band does not map cleanly to one local atom/bond set, so only the spectral assignment is selected.</p>
-                    )}
-                    {irHighlightedSvg && (
-                      <div className="highlight-preview">
-                        <div
-                          className="highlighted-molecule-svg"
-                          dangerouslySetInnerHTML={{ __html: irHighlightedSvg }}
-                        />
-                      </div>
+                      <p className="selected-note">This band does not map to a single atom or bond set.</p>
                     )}
                   </div>
                 )}
-                <div className="spectroscopy-notes">
-                  <p><strong>Two-way linking:</strong> tap an assigned IR band to highlight its molecular vibration, or tap an atom/bond in the molecule to select the corresponding band and card. Repeated taps cycle through multiple bands associated with the same molecular site.</p>
-                  <p><strong>Functional-group region:</strong> 4000–1500 cm⁻¹. Characteristic stretches are adjusted for effects such as hydrogen bonding, conjugation, ring strain, resonance donation, overlapping bands and symmetry.</p>
-                  <p><strong><LibraryTerm id="org-fingerprint-region">Fingerprint region</LibraryTerm>:</strong> below 1500 cm⁻¹. Named bands are combined with deterministic, complexity-weighted skeletal/bending modes; the 650–1350 cm⁻¹ region is intentionally more crowded while major diagnostic bands remain visible.</p>
-                </div>
                 <IrTable peaks={result.ir} selectedPeak={selectedIrPeak} onSelectPeak={handleIrPeakSelect} />
+                <MethodDetails tab="ir" />
               </>
             )}
 
             {activeTab === "mass" && result.massSpec && (
               <>
                 <div className="spectroscopy-panel-heading">
-                  <div><h3>Predicted <LibraryTerm id="org-mass-spectrometry">Mass Spectrum</LibraryTerm></h3><p>General EI fragmentation with predicted relative abundance normalized to a 100% base peak.</p></div>
-                  <span>M = {result.massSpec.molecularIonMz ?? "—"}</span>
+                  <div><h3>Predicted <LibraryTerm id="org-mass-spectrometry">Mass Spectrum</LibraryTerm></h3></div>
+                  <span>M = {typeof result.massSpec.molecularIonMz === "number" ? formatMz(result.massSpec.molecularIonMz) : "—"}</span>
                 </div>
                 <SpectrumPlot
                   sticks={massSticks}
                   minX={0}
                   maxX={massMax}
                   tickValues={massTicks}
-                  xLabel="m/z"
-                  yLabel="Relative abundance (%)"
+                  xLabel={AXES.mass.x}
+                  yLabel={AXES.mass.y ?? undefined}
+                  plotLabel="Predicted mass spectrum"
+                  onStep={stepMass}
                   yTickValues={[0, 25, 50, 75, 100]}
                   selectedStickId={selectedMassPeak ? massPeakIdentity(selectedMassPeak) : null}
                   onSelectStick={(stick) => {
                     if (stick.massPeak) handleMassPeakSelect(stick.massPeak);
                   }}
                 />
+                <PlotCaption tab="mass" />
                 <div className="mass-summary-grid">
-                  <div><span>Molecular ion</span><strong>{result.massSpec.molecularIonMz ?? "—"}</strong></div>
+                  <div><span>Molecular ion</span><strong>{typeof result.massSpec.molecularIonMz === "number" ? formatMz(result.massSpec.molecularIonMz) : "—"}</strong></div>
                   <div><span>Nominal mass</span><strong>{result.massSpec.nominalMass ?? "—"}</strong></div>
-                  <div><span>Predicted base peak{result.massSpec.basePeakCertainty && result.massSpec.basePeakCertainty !== "supported" ? ` (${result.massSpec.basePeakCertainty})` : ""}</span><strong>{result.massSpec.basePeakMz ?? "—"}</strong>{result.massSpec.basePeakCandidates && result.massSpec.basePeakCertainty !== "supported" && <small title={result.massSpec.basePeakBasis}> candidates: {result.massSpec.basePeakCandidates.join(", ")}</small>}</div>
+                  <div><span>Predicted base peak{result.massSpec.basePeakCertainty && result.massSpec.basePeakCertainty !== "supported" ? ` (${result.massSpec.basePeakCertainty})` : ""}</span><strong>{typeof result.massSpec.basePeakMz === "number" ? formatMz(result.massSpec.basePeakMz) : "—"}</strong>{result.massSpec.basePeakCandidates && result.massSpec.basePeakCertainty !== "supported" && <small title={result.massSpec.basePeakBasis}> candidates: {result.massSpec.basePeakCandidates.join(", ")}</small>}</div>
                 </div>
                 {selectedMassPeak && (
                   <div id="spectroscopy-selected-assignment" className="selected-assignment-card">
                     <p className="selected-tag">Selected mass-spectral assignment</p>
                     <h4>{selectedMassPeak.label}</h4>
-                    <p><strong>m/z {selectedMassPeak.mz}</strong>, {selectedMassPeak.relativeIntensity.toFixed(1)}% predicted relative abundance</p>
+                    <p><strong>m/z {formatMz(selectedMassPeak.mz)}</strong>, {formatAbundance(selectedMassPeak.relativeIntensity)} relative abundance</p>
                     {(selectedMassPeak.pathwayCount ?? 0) > 1 && (
                       <p><strong>{selectedMassPeak.pathwayCount} contributing fragmentation pathways</strong> merge at this m/z.</p>
                     )}
@@ -2173,9 +2233,7 @@ export default function SpectroscopyPage({ openRequest = null, onOpenHandled }: 
                     </ul>
                   </details>
                 )}
-                <div className="spectroscopy-notes">
-                  {result.massSpec.notes.map((note) => <p key={note}>{note}</p>)}
-                </div>
+                <MethodDetails tab="mass" />
               </>
             )}
           </div>

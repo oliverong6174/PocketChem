@@ -2251,16 +2251,24 @@ export async function predictRuleBasedIR(
   try {
     const canonicalSmiles = typeof mol.get_smiles === "function" ? mol.get_smiles() : structure;
     const graph = parseMolBlock(mol.get_molblock());
+    // A default mol block is Kekulé, so it has no aromatic bonds. The aromatic C–H and ring out-of-plane rules read the aromatic
+    // form (same atom order); every other rule keeps the Kekulé graph it was written against.
+    let aromaticGraph = graph;
+    try {
+      aromaticGraph = parseMolBlock(mol.get_molblock(JSON.stringify({ kekulize: false })));
+    } catch {
+      aromaticGraph = graph;
+    }
 
     const structuralXH = structuralXHPeaks(graph, peaks);
     const structuralCS = structuralCSpeaks(graph, peaks);
     peaks = [
       ...peaks,
-      ...structuralCHPeaks(graph),
+      ...structuralCHPeaks(aromaticGraph),
       ...structuralHalidePeaks(graph),
       ...structuralXH,
       ...structuralCS,
-      ...aromaticOutOfPlanePeaks(graph),
+      ...aromaticOutOfPlanePeaks(aromaticGraph),
     ];
     peaks = refinePeakSpecificSites(peaks, graph);
 
